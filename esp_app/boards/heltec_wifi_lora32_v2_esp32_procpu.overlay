@@ -1,0 +1,17 @@
+/* UART0 remains the USB console. GPIO16 is the Heltec OLED reset: do not use it. */
+#include <zephyr/dt-bindings/pinctrl/esp32-pinctrl.h>
+/ {
+    aliases { ridecast-uart = &uart2; };
+};
+&pinctrl {
+    ridecast_uart2: ridecast_uart2 {
+        group1 { pinmux = <UART2_TX_GPIO17>; output-high; };
+        group2 { pinmux = <UART2_RX_GPIO22>; bias-pull-up; };
+    };
+};
+&uart2 {
+    status = "okay";
+    current-speed = <921600>;
+    pinctrl-0 = <&ridecast_uart2>;
+    pinctrl-names = "default";
+};

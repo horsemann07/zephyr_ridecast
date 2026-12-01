@@ -1,0 +1,10 @@
+/ {
+    aliases {
+        ridecast-uart = &uart4;
+    };
+};
+
+&uart4 {
+    current-speed = <921600>;
+    status = "okay";
+};

@@ -1,0 +1,32 @@
+/* Classic ESP32 DevKitC with ESP32-WROOM-32 module.
+ * UART0 remains the USB programming/console port. UART1 is the H7 link.
+ * GPIO17 = TX to H7 RX; GPIO16 = RX from H7 TX.
+ * Do not use this mapping on ESP32-WROVER boards where GPIO16/17 may be PSRAM pins.
+ */
+#include <zephyr/dt-bindings/pinctrl/esp32-pinctrl.h>
+
+/ {
+    aliases {
+        ridecast-uart = &uart1;
+    };
+};
+
+&pinctrl {
+    ridecast_uart1: ridecast_uart1 {
+        group1 {
+            pinmux = <UART1_TX_GPIO17>;
+            output-high;
+        };
+        group2 {
+            pinmux = <UART1_RX_GPIO16>;
+            bias-pull-up;
+        };
+    };
+};
+
+&uart1 {
+    status = "okay";
+    current-speed = <921600>;
+    pinctrl-0 = <&ridecast_uart1>;
+    pinctrl-names = "default";
+};

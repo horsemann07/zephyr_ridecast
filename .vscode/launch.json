@@ -1,22 +1,54 @@
-
+// {
+//     "version": "0.2.0",
+//     "configurations": [
+//         {
+//             "name": "RideCast - STM32H7B3 (ST-LINK / OpenOCD)",
+//             "type": "cortex-debug",
+//             "request": "launch",
+//             "servertype": "openocd",
+//             "cwd": "${workspaceFolder}",
+//             "executable": "${workspaceFolder}/build/zephyr/zephyr.elf",
+//             "device": "STM32H7B3LI",
+//             "configFiles": [
+//                 "${workspaceFolder}/zephyr_workspace/zephyr/boards/st/stm32h7b3i_dk/support/openocd.cfg"
+//             ],
+//             "armToolchainPath": "C:/Users/ragha/zephyr-sdk-1.0.1/gnu/arm-zephyr-eabi/bin",
+//             "toolchainPrefix": "arm-zephyr-eabi",
+//             "gdbPath": "C:/Users/ragha/zephyr-sdk-1.0.1/gnu/arm-zephyr-eabi/bin/arm-zephyr-eabi-gdb.exe",
+//             "runToEntryPoint": "main"
+//         }
+//     ]
+// }
 {
     "version": "0.2.0",
     "configurations": [
         {
-            "name": "RideCast - STM32H7B3 (ST-LINK / OpenOCD)",
-            "type": "cortex-debug",
+            "name": "RideCast ESP32-S3 Zephyr Debug",
+            "type": "cppdbg",
             "request": "launch",
-            "servertype": "openocd",
+            "program": "${workspaceFolder}/build/esp32s3/esp32s3_devkitc_esp32s3_procpu/zephyr/zephyr.elf",
             "cwd": "${workspaceFolder}",
-            "executable": "${workspaceFolder}/build/zephyr/zephyr.elf",
-            "device": "STM32H7B3LI",
-            "configFiles": [
-                "${workspaceFolder}/zephyr_workspace/zephyr/boards/st/stm32h7b3i_dk/support/openocd.cfg"
+            "MIMode": "gdb",
+            "miDebuggerPath": "C:/Users/ragha/zephyr-sdk-1.0.1/gnu/xtensa-espressif_esp32s3_zephyr-elf/bin/xtensa-espressif_esp32s3_zephyr-elf-gdb.exe",
+            "miDebuggerServerAddress": "localhost:3333",
+            "launchCompleteCommand": "exec-continue",
+            
+            "setupCommands": [
+                {
+                    "description": "Enable pretty printing",
+                    "text": "-enable-pretty-printing",
+                    "ignoreFailures": true
+                },
+                {
+                    "description": "Set hardware breakpoint at main",
+                    "text": "-break-insert -h main",
+                    "ignoreFailures": false
+                }
             ],
-            "armToolchainPath": "C:/Users/ragha/zephyr-sdk-1.0.1/gnu/arm-zephyr-eabi/bin",
-            "toolchainPrefix": "arm-zephyr-eabi",
-            "gdbPath": "C:/Users/ragha/zephyr-sdk-1.0.1/gnu/arm-zephyr-eabi/bin/arm-zephyr-eabi-gdb.exe",
-            "runToEntryPoint": "main"
+            "hardwareBreakpoints": {
+                "require": true,
+                "limit": 2
+            }
         }
     ]
 }

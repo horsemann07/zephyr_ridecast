@@ -1,0 +1,40 @@
+#include <zephyr/dt-bindings/gpio/gpio.h>
+
+/*
+ * STM32H7B3I-DK / CC3351
+ *
+ * SPI2 SCK      : PA12 (Arduino D13)
+ * SPI2 MISO     : PB14 (Arduino D12)
+ * SPI2 MOSI     : PB15 (Arduino D11)
+ * SPI2 CS       : PI0  (Arduino D10)
+ * CC3351 REG_ON : PI9  (Arduino D2)
+ * CC3351 IRQ    : PH9  (Arduino D3)
+ *
+ * REG_ON and IRQ pins must match actual wiring.
+ */
+
+&spi2 {
+    status = "okay";
+
+    /* Software-controlled chip select */
+    pinctrl-0 = <&spi2_sck_pa12
+                 &spi2_miso_pb14
+                 &spi2_mosi_pb15>;
+    pinctrl-names = "default";
+
+    cs-gpios = <&gpioi 0 GPIO_ACTIVE_LOW>;
+
+    wlan0: wifi@0  {
+        compatible = "ti,cc33xx-spi";
+        reg = <0>;
+        status = "okay";
+
+        spi-max-frequency = <1000000>;
+
+        wifi-reg-on-gpios =
+            <&gpioi 9 GPIO_ACTIVE_HIGH>;
+
+        wifi-host-wake-gpios =
+            <&gpioh 9 GPIO_ACTIVE_HIGH>;
+    };
+};

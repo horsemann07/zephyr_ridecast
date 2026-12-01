@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1100" viewBox="0 0 1500 1100" role="img" aria-label="STM32H7B3I-DK to TI BP-CC3351 proposed wiring">
+<rect width="1500" height="1100" fill="#f6f8fc"/>
+<rect x="38" y="35" width="1424" height="1030" rx="28" fill="#ffffff" stroke="#dce3eb" stroke-width="2"/>
+<text x="75" y="91" font-family="Arial,sans-serif" font-size="33" fill="#14263b" font-weight="700">Phase 3.1 | STM32H7B3I-DK ↔ BP-CC3351</text>
+<text x="75" y="128" font-family="Arial,sans-serif" font-size="19" fill="#58697d">Proposed jumper-wire layout · verify solder bridges, power and board revision before connecting</text>
+<rect x="70" y="158" width="605" height="72" rx="15" fill="#e9f1fb"/>
+<rect x="785" y="158" width="645" height="72" rx="15" fill="#e9f1fb"/>
+<text x="92" y="191" font-family="Arial,sans-serif" font-size="25" font-weight="700" fill="#153a63">ST STM32H7B3I-DK</text>
+<text x="92" y="218" font-family="Arial,sans-serif" font-size="16" fill="#48759c">Arduino CN10/CN11 + MB1280 CN9</text>
+<text x="809" y="191" font-family="Arial,sans-serif" font-size="25" font-weight="700" fill="#153a63">TI BP-CC3351</text>
+<text x="809" y="218" font-family="Arial,sans-serif" font-size="16" fill="#48759c">BoosterPack P1 / P2 headers</text>
+<text x="72" y="260" font-family="Arial,sans-serif" font-size="14" fill="#277bc0" font-weight="700">WI-FI SPI2</text>
+<rect x="70" y="273" width="600" height="46" rx="8" fill="#eef5fc"/>
+<rect x="785" y="273" width="645" height="46" rx="8" fill="#eef5fc"/>
+<text x="84" y="293" font-family="Arial,sans-serif" font-size="17" fill="#1f2d3d" font-weight="700">SPI2 SCK</text>
+<text x="84" y="312" font-family="Arial,sans-serif" font-size="15" fill="#374b5f">PA12 | D13 | CN10-6</text>
+<line x1="684" y1="296" x2="771" y2="296" stroke="#277bc0" stroke-width="4" stroke-linecap="round"/>
+<circle cx="684" cy="296" r="5" fill="#277bc0"/>
+<circle cx="771" cy="296" r="5" fill="#277bc0"/>
+<text x="803" y="303" font-family="Arial,sans-serif" font-size="18" fill="#20344b" font-weight="600">P1.7  | SDIO_CLK</text>
+<rect x="70" y="328" width="600" height="46" rx="8" fill="#eef5fc"/>
+<rect x="785" y="328" width="645" height="46" rx="8" fill="#eef5fc"/>
+<text x="84" y="348" font-family="Arial,sans-serif" font-size="17" fill="#1f2d3d" font-weight="700">SPI2 MOSI</text>
+<text x="84" y="367" font-family="Arial,sans-serif" font-size="15" fill="#374b5f">PC3 | STMod+ #2 | MB1280 CN9-4</text>
+<line x1="684" y1="351" x2="771" y2="351" stroke="#277bc0" stroke-width="4" stroke-linecap="round"/>
+<circle cx="684" cy="351" r="5" fill="#277bc0"/>
+<circle cx="771" cy="351" r="5" fill="#277bc0"/>
+<text x="803" y="358" font-family="Arial,sans-serif" font-size="18" fill="#20344b" font-weight="600">P2.15 | SDIO_CMD / PICO</text>
+<rect x="70" y="383" width="600" height="46" rx="8" fill="#eef5fc"/>
+<rect x="785" y="383" width="645" height="46" rx="8" fill="#eef5fc"/>
+<text x="84" y="403" font-family="Arial,sans-serif" font-size="17" fill="#1f2d3d" font-weight="700">SPI2 MISO</text>
+<text x="84" y="422" font-family="Arial,sans-serif" font-size="15" fill="#374b5f">PC2 | STMod+ #3 | MB1280 CN9-3</text>
+<line x1="684" y1="406" x2="771" y2="406" stroke="#277bc0" stroke-width="4" stroke-linecap="round"/>
+<circle cx="684" cy="406" r="5" fill="#277bc0"/>
+<circle cx="771" cy="406" r="5" fill="#277bc0"/>
+<text x="803" y="413" font-family="Arial,sans-serif" font-size="18" fill="#20344b" font-weight="600">P2.14 | SDIO_D0 / POCI</text>
+<rect x="70" y="438" width="600" height="46" rx="8" fill="#eef5fc"/>
+<rect x="785" y="438" width="645" height="46" rx="8" fill="#eef5fc"/>
+<text x="84" y="458" font-family="Arial,sans-serif" font-size="17" fill="#1f2d3d" font-weight="700">SPI2 CS</text>
+<text x="84" y="477" font-family="Arial,sans-serif" font-size="15" fill="#374b5f">PI0 | D10 | CN10-3</text>
+<line x1="684" y1="461" x2="771" y2="461" stroke="#277bc0" stroke-width="4" stroke-linecap="round"/>
+<circle cx="684" cy="461" r="5" fill="#277bc0"/>
+<circle cx="771" cy="461" r="5" fill="#277bc0"/>
+<text x="803" y="468" font-family="Arial,sans-serif" font-size="18" fill="#20344b" font-weight="600">P2.18 | SDIO_D3 / CS</text>
+<text x="72" y="503" font-family="Arial,sans-serif" font-size="14" fill="#b87824" font-weight="700">WI-FI GPIO</text>
+<rect x="70" y="516" width="600" height="46" rx="8" fill="#fcf5e9"/>
+<rect x="785" y="516" width="645" height="46" rx="8" fill="#fcf5e9"/>
+<text x="84" y="536" font-family="Arial,sans-serif" font-size="17" fill="#1f2d3d" font-weight="700">Wi-Fi IRQ</text>
+<text x="84" y="555" font-family="Arial,sans-serif" font-size="15" fill="#374b5f">PI9 | D2 | CN11-3</text>
+<line x1="684" y1="539" x2="771" y2="539" stroke="#b87824" stroke-width="4" stroke-linecap="round"/>
+<circle cx="684" cy="539" r="5" fill="#b87824"/>
+<circle cx="771" cy="539" r="5" fill="#b87824"/>
+<text x="803" y="546" font-family="Arial,sans-serif" font-size="18" fill="#20344b" font-weight="600">P1.8  | IRQ_WL</text>
+<rect x="70" y="571" width="600" height="46" rx="8" fill="#fcf5e9"/>
+<rect x="785" y="571" width="645" height="46" rx="8" fill="#fcf5e9"/>
+<text x="84" y="591" font-family="Arial,sans-serif" font-size="17" fill="#1f2d3d" font-weight="700">LP_RESET</text>
+<text x="84" y="610" font-family="Arial,sans-serif" font-size="15" fill="#374b5f">PH9 | D3 | CN11-4</text>
+<line x1="684" y1="594" x2="771" y2="594" stroke="#b87824" stroke-width="4" stroke-linecap="round"/>
+<circle cx="684" cy="594" r="5" fill="#b87824"/>
+<circle cx="771" cy="594" r="5" fill="#b87824"/>
+<text x="803" y="601" font-family="Arial,sans-serif" font-size="18" fill="#20344b" font-weight="600">P1.5  | LP_RESET (active low)</text>
+<text x="72" y="636" font-family="Arial,sans-serif" font-size="14" fill="#308a76" font-weight="700">BLE UART4</text>
+<rect x="70" y="649" width="600" height="46" rx="8" fill="#effaf6"/>
+<rect x="785" y="649" width="645" height="46" rx="8" fill="#effaf6"/>
+<text x="84" y="669" font-family="Arial,sans-serif" font-size="17" fill="#1f2d3d" font-weight="700">UART4 TX → BLE RX</text>
+<text x="84" y="688" font-family="Arial,sans-serif" font-size="15" fill="#374b5f">PH13 | D1 | CN11-2</text>
+<line x1="684" y1="672" x2="771" y2="672" stroke="#308a76" stroke-width="4" stroke-linecap="round"/>
+<circle cx="684" cy="672" r="5" fill="#308a76"/>
+<circle cx="771" cy="672" r="5" fill="#308a76"/>
+<text x="803" y="679" font-family="Arial,sans-serif" font-size="18" fill="#20344b" font-weight="600">P1.4  | UART_RX</text>
+<rect x="70" y="704" width="600" height="46" rx="8" fill="#effaf6"/>
+<rect x="785" y="704" width="645" height="46" rx="8" fill="#effaf6"/>
+<text x="84" y="724" font-family="Arial,sans-serif" font-size="17" fill="#1f2d3d" font-weight="700">UART4 RX ← BLE TX</text>
+<text x="84" y="743" font-family="Arial,sans-serif" font-size="15" fill="#374b5f">PH14 | D0 | CN11-1</text>
+<line x1="684" y1="727" x2="771" y2="727" stroke="#308a76" stroke-width="4" stroke-linecap="round"/>
+<circle cx="684" cy="727" r="5" fill="#308a76"/>
+<circle cx="771" cy="727" r="5" fill="#308a76"/>
+<text x="803" y="734" font-family="Arial,sans-serif" font-size="18" fill="#20344b" font-weight="600">P1.3  | UART_TX</text>
+<rect x="70" y="759" width="600" height="46" rx="8" fill="#effaf6"/>
+<rect x="785" y="759" width="645" height="46" rx="8" fill="#effaf6"/>
+<text x="84" y="779" font-family="Arial,sans-serif" font-size="17" fill="#1f2d3d" font-weight="700">UART4 CTS ← BLE RTS</text>
+<text x="84" y="798" font-family="Arial,sans-serif" font-size="15" fill="#374b5f">PB15 | D11 | CN10-4</text>
+<line x1="684" y1="782" x2="771" y2="782" stroke="#308a76" stroke-width="4" stroke-linecap="round"/>
+<circle cx="684" cy="782" r="5" fill="#308a76"/>
+<circle cx="771" cy="782" r="5" fill="#308a76"/>
+<text x="803" y="789" font-family="Arial,sans-serif" font-size="18" fill="#20344b" font-weight="600">P2.36 | UART_RTS</text>
+<rect x="70" y="814" width="600" height="46" rx="8" fill="#effaf6"/>
+<rect x="785" y="814" width="645" height="46" rx="8" fill="#effaf6"/>
+<text x="84" y="834" font-family="Arial,sans-serif" font-size="17" fill="#1f2d3d" font-weight="700">UART4 RTS → BLE CTS</text>
+<text x="84" y="853" font-family="Arial,sans-serif" font-size="15" fill="#374b5f">PB14 | D12 | CN10-5</text>
+<line x1="684" y1="837" x2="771" y2="837" stroke="#308a76" stroke-width="4" stroke-linecap="round"/>
+<circle cx="684" cy="837" r="5" fill="#308a76"/>
+<circle cx="771" cy="837" r="5" fill="#308a76"/>
+<text x="803" y="844" font-family="Arial,sans-serif" font-size="18" fill="#20344b" font-weight="600">P2.37 | UART_CTS</text>
+<text x="72" y="879" font-family="Arial,sans-serif" font-size="14" fill="#6b7280" font-weight="700">COMMON GND</text>
+<rect x="70" y="892" width="600" height="46" rx="8" fill="#f1f2f5"/>
+<rect x="785" y="892" width="645" height="46" rx="8" fill="#f1f2f5"/>
+<text x="84" y="912" font-family="Arial,sans-serif" font-size="17" fill="#1f2d3d" font-weight="700">GND</text>
+<text x="84" y="931" font-family="Arial,sans-serif" font-size="15" fill="#374b5f">CN19-6 or CN19-7 | GND</text>
+<line x1="684" y1="915" x2="771" y2="915" stroke="#6b7280" stroke-width="4" stroke-linecap="round"/>
+<circle cx="684" cy="915" r="5" fill="#6b7280"/>
+<circle cx="771" cy="915" r="5" fill="#6b7280"/>
+<text x="803" y="922" font-family="Arial,sans-serif" font-size="18" fill="#20344b" font-weight="600">P1.22 or P2.20 | GND</text>
+<line x1="70" y1="965" x2="1430" y2="965" stroke="#dfe5ed" stroke-width="2"/>
+<text x="78" y="995" font-family="Arial,sans-serif" font-size="16" fill="#40556c">Power: CC3351 USB J7 (separately) + STM32 ST-LINK USB CN14; use COMMON GROUND.</text>
+<text x="78" y="1024" font-family="Arial,sans-serif" font-size="16" fill="#9d5d1f" font-weight="600">DO NOT connect 5 V or 3.3 V rails together without verifying jumper settings.</text>
+</svg>
