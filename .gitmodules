@@ -1,3 +1,6 @@
 [submodule "zephyr_workspace/zephyr"]
 	path = zephyr_workspace/zephyr
 	url = https://github.com/zephyrproject-rtos/zephyr.git
+[submodule "zephyr_ti37_workspace/zephyr"]
+	path = zephyr_ti37_workspace/zephyr
+	url = https://github.com/TexasInstruments/simplelink-zephyr
