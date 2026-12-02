@@ -1,8 +1,8 @@
-# RideCast Embedded Platform
+# RideCast — Embedded Platform & Android Companion
 
-RideCast is a Zephyr RTOS-based embedded project with an ESP32 networking processor and an STM32H7 display/host processor.
+RideCast is a connected mobility platform with a Zephyr RTOS-based ESP32 networking processor, an STM32H7 display/host processor, an Android companion application and optional Windows diagnostics/live-map tools.
 
-This README is the onboarding guide for a new developer. It explains the repository layout, Windows development environment, Zephyr workspace, Python dependencies, board toolchains, build commands, flashing, debugging, serial monitoring, and the first validation steps.
+This README is the onboarding guide for a new developer. It explains the repository layout, Windows development environment, Zephyr workspace, Python dependencies, board toolchains, build commands, flashing, debugging, serial monitoring, Android application development, and the first validation steps.
 
 > **Project baseline:** The existing development logs show Zephyr 4.5.0, Python 3.12.10, CMake 4.4.3, west 1.5.0, and Zephyr SDK 1.0.1. Keep the repository's pinned Zephyr checkout and the working SDK/tool versions together. Do not upgrade the Zephyr submodule or SDK independently without testing all targets.
 
@@ -14,7 +14,7 @@ RideCast uses the ESP32 for connectivity and the STM32H7 as the primary embedded
 
 ```text
                          Android phone
-                         GPS sender app
+                         RideCast Android v1.0
                               |
                        Wi-Fi / TCP 4242
                          LOC1 messages
@@ -45,12 +45,12 @@ RideCast uses the ESP32 for connectivity and the STM32H7 as the primary embedded
 
 ### Responsibilities
 
-| Component | Responsibility |
-|---|---|
-| ESP32-S3 / ESP32-WROOM | Wi-Fi access point, DHCP, Android TCP GPS input, LOC1 validation, UART forwarding, Windows UDP mirror |
-| STM32H7 | Primary embedded display, UART protocol reception, connection notifications, GPS telemetry and future embedded map |
-| Android GPS Sender | Supplies real phone GPS over Wi-Fi/TCP |
-| Windows tools | Build/flash tools, serial diagnostics, optional live-map demonstration |
+| Component                             | Responsibility                                                                                                     |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| ESP32-S3 / ESP32-WROOM / Heltec ESP32 | Wi-Fi access point, DHCP, Android TCP GPS input, LOC1 validation, UART forwarding, Windows UDP mirror              |
+| STM32H7                               | Primary embedded display, UART protocol reception, connection notifications, GPS telemetry and future embedded map |
+| Android companion v1.0                | Live GPS, Wi-Fi/TCP LOC1 streaming, ACK diagnostics, settings and foreground location service                      |
+| Windows tools                         | Build/flash tools, serial diagnostics, optional live-map demonstration                                             |
 
 ### Important operating behaviour
 
@@ -59,7 +59,8 @@ RideCast uses the ESP32 for connectivity and the STM32H7 as the primary embedded
 - A missing H7 heartbeat must not prevent the ESP32 from accepting a valid Android GPS connection.
 - Valid Android location messages are acknowledged independently of optional UART/UDP forwarding.
 - When H7 is connected, the ESP32 continues sending RideCast status and location frames over UART.
-- Windows can independently receive the ESP32 UDP mirror for the desktop demonstration.
+- Windows UDP mirroring is designed to work without STM32H7; end-to-end UDP reception is not yet verified and the last reported initialization failed with errno=109.
+- The ESP UART worker answers PING/PONG independently of Wi-Fi, DHCP, TCP and BLE; network commands remain in the application service loop. UART TX is serialized with a mutex.
 - Standalone ESP32 operation is for resilience and testing. It does not replace STM32H7.
 
 The current shared ESP demo application reports BLE as future work; do not assume BLE functionality is implemented merely because BLE is part of the planned architecture.
@@ -104,26 +105,7 @@ cd zephyr_ridecast
 
 ### Step 3: Understand what gets cloned
 
-The main repository contains the RideCast application source:
-
-```text
-zephyr_ridecast/
-│
-├── common/                  Shared RideCast protocol definitions
-├── esp_common/              Common ESP32 firmware
-├── esp32s3/                 Legacy ESP32-S3 application
-├── esp_app/                 Existing ESP32 application
-├── stm32h7b3_dk_app/         STM32H7 application
-├── build.py                 Main build helper
-├── docs/                    Documentation
-│
-└── zephyr_workspace/
-    └── zephyr/              Zephyr RTOS Git submodule
-```
-
-`common/` is a regular directory in the main RideCast repository. It is not cloned separately.
-
-The Zephyr source is a Git submodule pinned to a specific commit by the RideCast repository.
+The repository contains the embedded firmware, Android application, shared protocol and desktop tools (see the full repository layout below). `common/` is a regular directory. Zephyr is a Git submodule pinned to the commit recorded by RideCast.
 
 ### Step 4: Initialize submodules if required
 
@@ -163,89 +145,67 @@ Do not manually clone another Zephyr repository into `zephyr_workspace/zephyr`.
 
 ## 2. Repository layout
 
-The following layout is based on the project-root directory listing used for this onboarding guide.
+Current logical layout (generated directories and optional files may not exist until setup/build):
 
 ```text
 zephyr_ridecast/
-│
-├── .vscode/
-│   └── VS Code workspace/editor settings
-│
-├── bringup/
-│   └── Board bring-up notes, hardware experiments and validation material
-│
-├── build/
-│   └── Generated Zephyr build directories and output files
-│
-├── common/
-│   └── Shared RideCast protocol headers and definitions
-│
-├── docs/
-│   └── Project design notes, protocol documentation and development guides
-│
-├── esp32s3/
-│   └── Legacy ESP32-S3 DevKitC Zephyr application
-│
-├── esp_app/
-│   └── Existing Heltec ESP32 / LoRa32 Zephyr application
-│
-├── esp_common/
-│   └── New shared ESP32 application
-│       ├── CMakeLists.txt
-│       ├── Kconfig
-│       ├── prj.conf
-│       ├── src/
-│       │   └── main.c
-│       └── boards/
-│           ├── esp32s3_devkitc_esp32s3_procpu.overlay
-│           └── esp32_devkitc_esp32_procpu.overlay
-│
-├── scripts/
-│   └── Project helper and automation scripts
-│
-├── stm32h7b3_dk_app/
-│   └── STM32H7B3I-DK Zephyr host/display application
-│
+├── .vscode/                       # tasks, extension recommendations, debug configurations
+├── bringup/                       # hardware validation material
+├── common/                        # shared UART and LOC1 protocol
+├── docs/                          # project documentation
+├── esp_common/                    # unified ESP firmware for all ESP selectors
+│   ├── CMakeLists.txt
+│   ├── Kconfig
+│   ├── prj.conf
+│   ├── include/
+│   ├── src/
+│   │   ├── main.c
+│   │   ├── rc_esp_app.c
+│   │   ├── rc_esp_uart.c
+│   │   ├── rc_esp_command.c
+│   │   ├── rc_esp_wifi.c
+│   │   ├── rc_esp_dhcp.c
+│   │   ├── rc_esp_tcp.c
+│   │   └── rc_esp_udp.c
+│   └── boards/                    # per-board overlays
+├── stm32h7b3_dk_app/              # STM32H7 host/display application
+├── android/
+│   └── RideCast-Android/
+│       ├── app/                   # Kotlin / Jetpack Compose sources
+│       ├── gradle/                # wrapper configuration
+│       ├── docs/                  # architecture, tests, Phase 6 roadmap
+│       ├── tools/                 # mock TCP server and helper tools
+│       ├── releases/              # milestone APKs (when copied here)
+│       └── README.md
+├── scripts/                       # helper and desktop tools, if present
 ├── zephyr_workspace/
-│   ├── zephyr/             Zephyr source Git submodule
-│   ├── .west/              West workspace metadata
-│   ├── .venv/              Project-managed Python environment
-│   └── modules/            West-managed modules (after west update)
-│
-├── build.py                Main RideCast build/flash/debug helper
-├── build (2).py            Backup/duplicate; do not use as the main helper
-├── CMakeLists.txt          Repository-root file; applications have their own CMakeLists
-├── README.md               This document
-└── .gitmodules             Git submodule declarations
+│   ├── zephyr/                    # pinned Zephyr submodule
+│   ├── .west/                     # generated workspace metadata
+│   ├── .venv/                     # generated Python environment
+│   └── modules/                   # West-managed dependencies
+├── build/                         # generated, isolated firmware builds
+├── build.py                       # main firmware build/flash/debug helper
+├── README.md
+└── .gitmodules
 ```
 
-Some folders may contain additional files as development progresses. Use the actual source files and each application's `CMakeLists.txt`, `prj.conf`, overlay and board configuration as the authority for implementation details.
+Legacy `esp32s3/` and `esp_app/` directories, if retained, are not selected by the current build helper. Do not assume they have been deleted from every checkout. Use actual source and board overlays as the authority.
 
 ### Which application should I work on?
 
-| Application | Build selector | Purpose |
-|---|---|---|
-| `stm32h7b3_dk_app/` | No ESP selector (default) | STM32H7 host and display |
-| `esp_app/` | `--esp` | Existing Heltec ESP32 application |
-| `esp32s3/` | `--esp32s3` | Legacy ESP32-S3 application |
-| `esp_common/` | `--esp-common` | Shared ESP32-S3 application |
-| `esp_common/` | `--esp-wroom` | Same shared application for classic ESP32-WROOM DevKitC target |
+| Application                 | Selector                      | Purpose                     |
+| --------------------------- | ----------------------------- | --------------------------- |
+| `stm32h7b3_dk_app/`         | No ESP selector               | STM32H7 host/display        |
+| `esp_common/`               | `--esp32s3` or `--esp-common` | ESP32-S3 DevKitC            |
+| `esp_common/`               | `--esp-wroom`                 | Classic ESP32-WROOM DevKitC |
+| `esp_common/`               | `--esp` or `--esp-heltec`     | Heltec WiFi LoRa 32 V2      |
+| `android/RideCast-Android/` | Gradle (not `build.py`)       | Android companion           |
 
-**Important:** `--esp32s3` and `--esp-common` are not aliases. The first builds the legacy `esp32s3/` folder; the second builds the new shared `esp_common/` folder for ESP32-S3.
+`--esp32s3` and `--esp-common` are aliases for the same application and default board. All ESP selectors use `esp_common/`.
 
 ### Shared code
 
-`common/` contains definitions that must remain compatible between the ESP and STM32 applications, especially the RideCast UART frame format and message identifiers.
-
-When changing a shared message ID or payload definition:
-
-1. Update the shared header in `common/`.
-2. Check the ESP sender/encoder.
-3. Check the STM32 receiver/decoder.
-4. Check the dashboard/event rendering code.
-5. Build both sides before testing the hardware link.
-
-Avoid creating separate, conflicting copies of protocol message IDs in the ESP and STM32 applications.
+`common/` contains the shared UART framing and message identifiers. When changing shared IDs or payloads, update the common definitions, ESP encoder, STM32 decoder and dashboard together. Check Android and Windows compatibility before changing LOC1. Build both firmware targets before hardware tests.
 
 ---
 
@@ -257,19 +217,19 @@ Use native Windows for the USB flashing/debugging workflow. WSL can be useful fo
 
 ### 3.1 Required host tools
 
-| Tool | Purpose | Required for |
-|---|---|---|
-| Git for Windows | Clone repository and manage Zephyr submodule | All targets |
-| Python 3.12.x | Run build helper and create virtual environment | All targets |
-| CMake | Generate the build system | All targets |
-| Ninja | Execute the generated build | All targets |
-| Device Tree Compiler (`dtc`) | Compile Zephyr devicetree | All targets |
-| gperf | Zephyr build-time generation | All targets |
-| 7-Zip | Extract Zephyr SDK archive | SDK installation |
-| Zephyr SDK | Cross-compilers, GDB and host tools | All targets |
-| STM32CubeProgrammer | Default STM32H7 flash runner | STM32H7 flashing |
-| Espressif OpenOCD | ESP32 JTAG debugging | ESP debug only |
-| USB serial driver | Make a USB-UART device appear as a COM port | Depending on board/adapter |
+| Tool                         | Purpose                                         | Required for               |
+| ---------------------------- | ----------------------------------------------- | -------------------------- |
+| Git for Windows              | Clone repository and manage Zephyr submodule    | All targets                |
+| Python 3.12.x                | Run build helper and create virtual environment | All targets                |
+| CMake                        | Generate the build system                       | All targets                |
+| Ninja                        | Execute the generated build                     | All targets                |
+| Device Tree Compiler (`dtc`) | Compile Zephyr devicetree                       | All targets                |
+| gperf                        | Zephyr build-time generation                    | All targets                |
+| 7-Zip                        | Extract Zephyr SDK archive                      | SDK installation           |
+| Zephyr SDK                   | Cross-compilers, GDB and host tools             | All targets                |
+| STM32CubeProgrammer          | Default STM32H7 flash runner                    | STM32H7 flashing           |
+| Espressif OpenOCD            | ESP32 JTAG debugging                            | ESP debug only             |
+| USB serial driver            | Make a USB-UART device appear as a COM port     | Depending on board/adapter |
 
 The project build helper installs Python packages. It does **not** install all Windows host tools, Zephyr SDK, STM32CubeProgrammer or Espressif OpenOCD.
 
@@ -407,40 +367,15 @@ Test-Path "$HOME\zephyr-sdk-1.0.1"
 
 ## 5. Get the RideCast source and Zephyr submodule
 
-### 5.1 Clone the repository
+### 5.1 Verify the cloned repository
 
-Use the repository URL supplied by the RideCast project maintainer:
-
-```powershell
-git clone --recurse-submodules <RIDECAST_REPOSITORY_URL>
-cd zephyr_ridecast
-```
-
-If the repository was cloned without submodules, initialize them from the project root:
-
-```powershell
-git submodule update --init --recursive
-```
-
-The build helper expects the Zephyr repository at:
-
-```text
-zephyr_workspace\zephyr\
-```
-
-Check that the Zephyr manifest exists:
+Follow the Getting Started clone instructions above. The helper expects `zephyr_workspace\zephyr\west.yml` to exist. From the project root:
 
 ```powershell
 Test-Path .\zephyr_workspace\zephyr\west.yml
 ```
 
-Expected result:
-
-```text
-True
-```
-
-If it returns `False`, do not continue to `build.py --setup`; first resolve the missing submodule or incorrect folder layout.
+If the result is `False`, initialize submodules before running setup.
 
 ### 5.2 Check the Zephyr version
 
@@ -522,12 +457,12 @@ Check installed packages:
 
 Important packages installed by the helper include:
 
-| Package | Why it is installed |
-|---|---|
-| `west` | Zephyr workspace, build, flash and debug commands |
-| `pyserial` | COM-port discovery and serial monitor |
-| `esptool` | ESP32 serial flashing support |
-| Zephyr `requirements.txt` packages | Zephyr build and tooling dependencies |
+| Package                            | Why it is installed                               |
+| ---------------------------------- | ------------------------------------------------- |
+| `west`                             | Zephyr workspace, build, flash and debug commands |
+| `pyserial`                         | COM-port discovery and serial monitor             |
+| `esptool`                          | ESP32 serial flashing support                     |
+| Zephyr `requirements.txt` packages | Zephyr build and tooling dependencies             |
 
 The helper installs the Zephyr requirements file as a whole. Its exact package list is controlled by the checked-out Zephyr revision.
 
@@ -686,184 +621,61 @@ Do not commit personal or production Wi-Fi passwords to a public repository. Use
 
 ## 10. Build targets and commands
 
-Run all `build.py` commands from the **RideCast project root**, where `build.py` is located.
+Run from the RideCast repository root. Each target uses its own build directory.
 
-The helper selects an application and board, then uses an isolated output directory for that application/board combination.
+| Target              | Application         | Board                                | DEBUG build                            |
+| ------------------- | ------------------- | ------------------------------------ | -------------------------------------- |
+| STM32H7             | `stm32h7b3_dk_app/` | `stm32h7b3i_dk`                      | `python build.py --build`              |
+| ESP32-S3            | `esp_common/`       | `esp32s3_devkitc/esp32s3/procpu`     | `python build.py --esp32s3 --build`    |
+| ESP32-S3 alias      | `esp_common/`       | `esp32s3_devkitc/esp32s3/procpu`     | `python build.py --esp-common --build` |
+| Classic ESP32-WROOM | `esp_common/`       | `esp32_devkitc/esp32/procpu`         | `python build.py --esp-wroom --build`  |
+| Heltec ESP32        | `esp_common/`       | `heltec_wifi_lora32_v2/esp32/procpu` | `python build.py --esp-heltec --build` |
 
-### 10.1 Default target: STM32H7
+Use `--release` instead of `--build` to create a release build. Use `--pristine` when intentionally reconfiguring a target from scratch. Do not combine two board selectors.
 
-Board:
-
-```text
-stm32h7b3i_dk
-```
-
-Build debug firmware:
-
-```powershell
-python .\build.py --build
-```
-
-Build release firmware:
-
-```powershell
-python .\build.py --release
-```
-
-Build and flash:
-
-```powershell
-python .\build.py --all
-```
-
-The STM32 build is the default when no ESP target selector is supplied.
-
-### 10.2 Existing Heltec ESP32 application
-
-Application:
-
-```text
-esp_app\
-```
-
-Board:
-
-```text
-heltec_wifi_lora32_v2/esp32/procpu
-```
-
-Build:
-
-```powershell
-python .\build.py --esp --build
-```
-
-Release:
-
-```powershell
-python .\build.py --esp --release
-```
-
-### 10.3 Legacy ESP32-S3 application
-
-Application:
-
-```text
-esp32s3\
-```
-
-Board:
-
-```text
-esp32s3_devkitc/esp32s3/procpu
-```
-
-Build:
-
-```powershell
-python .\build.py --esp32s3 --build
-```
-
-Release:
-
-```powershell
-python .\build.py --esp32s3 --release
-```
-
-### 10.4 New shared ESP32 application: ESP32-S3
-
-Application:
-
-```text
-esp_common\
-```
-
-Board:
-
-```text
-esp32s3_devkitc/esp32s3/procpu
-```
-
-Build:
-
-```powershell
-python .\build.py --esp-common --build
-```
-
-Release:
-
-```powershell
-python .\build.py --esp-common --release
-```
-
-### 10.5 New shared ESP32 application: classic ESP32-WROOM
-
-Application:
-
-```text
-esp_common\
-```
-
-Board:
-
-```text
-esp32_devkitc/esp32/procpu
-```
-
-Build:
-
-```powershell
-python .\build.py --esp-wroom --build
-```
-
-Release:
-
-```powershell
-python .\build.py --esp-wroom --release
-```
-
-This is the same `esp_common/` source. Only the board target and board-specific overlay differ.
-
-The WROOM target is for a classic ESP32 DevKitC-style board with an ESP32-WROOM module. Confirm the actual module/board before wiring. ESP32-WROVER modules may use GPIO16/GPIO17 for PSRAM, so do not assume the WROOM pin mapping is safe for WROVER.
+The WROOM target is for classic ESP32 DevKitC-style boards with ESP32-WROOM. Confirm the actual module and overlay: WROVER may reserve GPIO16/17 for PSRAM. Heltec pin mapping and radio configuration must also be checked independently.
 
 ---
 
 ## 11. Build helper command reference
 
-The current helper retains the existing command structure and adds `--esp-common` and `--esp-wroom`.
+The current helper uses unified ESP source and supports all selectors listed below.
 
-| Command | Meaning |
-|---|---|
-| `python build.py --setup` | Create/install the project Python/West environment |
-| `python build.py --setup --fetch-deps` | Set up and run `west update` |
-| `python build.py --build` | Build DEBUG profile for selected target |
-| `python build.py --release` | Build RELEASE profile for selected target |
-| `python build.py --configure` | Configure DEBUG build only; do not compile |
-| `python build.py --flash` | Flash an existing selected build |
-| `python build.py --all` | DEBUG build, then flash |
-| `python build.py --debug` | Start the Zephyr GDB debug server for a prior DEBUG build |
-| `python build.py --monitor --port COM5` | Open serial monitor |
-| `python build.py --ports` | List detected COM ports |
-| `python build.py --clean` | Delete the complete `build/` directory |
-| `python build.py --pristine --build` | Force clean reconfiguration of the selected target |
-| `python build.py --board <board>` | Override the selected target's board |
-| `python build.py -j 4` | Use four parallel build jobs |
+| Command                                                         | Meaning                                                   |
+| --------------------------------------------------------------- | --------------------------------------------------------- |
+| `python build.py --setup`                                       | Create/install the project Python/West environment        |
+| `python build.py --setup --fetch-deps`                          | Set up and run `west update`                              |
+| `python build.py --build`                                       | Build DEBUG profile for selected target                   |
+| `python build.py --release`                                     | Build RELEASE profile for selected target                 |
+| `python build.py --configure`                                   | Configure DEBUG build only; do not compile                |
+| `python build.py --flash`                                       | Flash an existing selected build                          |
+| `python build.py --all`                                         | DEBUG build, then flash; optional monitor with `--port`   |
+| `python build.py --esp32s3 --all --flash-port COM7 --port COM7` | Build, flash and monitor S3 (example ports)               |
+| `python build.py --debug --debug-runner openocd`                | Override the debug runner                                 |
+| `python build.py --activate`                                    | Open activated PowerShell                                 |
+| `python build.py --debug`                                       | Start the Zephyr GDB debug server for a prior DEBUG build |
+| `python build.py --monitor --port COM5`                         | Open serial monitor                                       |
+| `python build.py --ports`                                       | List detected COM ports                                   |
+| `python build.py --clean`                                       | Delete the complete `build/` directory                    |
+| `python build.py --pristine --build`                            | Force clean reconfiguration of the selected target        |
+| `python build.py --board <board>`                               | Override the selected target's board                      |
+| `python build.py -j 4`                                          | Use four parallel build jobs                              |
 
 ### Important distinction: `--build` versus `--debug`
 
 - `--build` creates a DEBUG-configuration firmware image.
-- `--debug` starts the GDB debug server. It does not compile the application.
+- `--debug` starts `west debugserver`; West can rebuild the selected image if needed. It does not automatically flash the image.
 - `--debug` requires a previous DEBUG build for the selected application and board.
 
 ### Selecting the application
 
-| Selector | Application folder | Default board |
-|---|---|---|
-| No selector | `stm32h7b3_dk_app/` | `stm32h7b3i_dk` |
-| `--esp` | `esp_app/` | `heltec_wifi_lora32_v2/esp32/procpu` |
-| `--esp32s3` | `esp32s3/` | `esp32s3_devkitc/esp32s3/procpu` |
-| `--esp-common` | `esp_common/` | `esp32s3_devkitc/esp32s3/procpu` |
-| `--esp-wroom` | `esp_common/` | `esp32_devkitc/esp32/procpu` |
+| Selector                 | Application folder  | Default board                        |
+| ------------------------ | ------------------- | ------------------------------------ |
+| No selector              | `stm32h7b3_dk_app/` | `stm32h7b3i_dk`                      |
+| `--esp` / `--esp-heltec` | `esp_common/`       | `heltec_wifi_lora32_v2/esp32/procpu` |
+| `--esp32s3`              | `esp_common/`       | `esp32s3_devkitc/esp32s3/procpu`     |
+| `--esp-common`           | `esp_common/`       | `esp32s3_devkitc/esp32s3/procpu`     |
+| `--esp-wroom`            | `esp_common/`       | `esp32_devkitc/esp32/procpu`         |
 
 Show all options:
 
@@ -885,15 +697,10 @@ build/
 ├── stm32h7b3_dk_app/
 │   └── stm32h7b3i_dk/
 │
-├── esp_app/
-│   └── heltec_wifi_lora32_v2_esp32_procpu/
-│
-├── esp32s3/
-│   └── esp32s3_devkitc_esp32s3_procpu/
-│
 └── esp_common/
     ├── esp32s3_devkitc_esp32s3_procpu/
-    └── esp32_devkitc_esp32_procpu/
+    ├── esp32_devkitc_esp32_procpu/
+    └── heltec_wifi_lora32_v2_esp32_procpu/
 ```
 
 The exact folder names are derived from the board target by replacing `/` and `@` with `_`.
@@ -918,7 +725,7 @@ These commands use different build directories and therefore do not share CMake 
 
 If the PC has limited CPU/RAM, use fewer jobs per build, for example `-j 2`.
 
-Do not run two builds of the same application/board into the same build directory at the same time.
+Do not run two builds of the same application/board into the same build directory at the same time. In particular `--esp32s3` and `--esp-common` share one build directory.
 
 ### Incremental builds
 
@@ -1004,7 +811,7 @@ python .\build.py --esp-wroom --flash --flash-port COM8
 
 Use the COM port shown by Device Manager or `--ports`.
 
-**Zephyr 4.5 ESP flash-runner integration note:** the Zephyr 4.5.0 `esp32` runner declares `--esp-idf-path` as a required runner argument. The current RideCast `build.py` flash helper passes `--runner esp32` and `--esp-device`, but does not currently forward `--esp-idf-path`. Therefore, treat ESP `--flash` / `--all` through this helper as requiring a small helper update if West reports that `--esp-idf-path` is missing. ESP build-only commands are separate and can be validated first. Do not mistake a successful compile for a successful flash.
+ESP32-S3 flashing has succeeded on the current development machine. If another checkout reports a missing `--esp-idf-path` runner argument, check the selected board's generated runner configuration and the pinned Zephyr runner before modifying the helper. This is not a confirmed blocker on the working S3 setup.
 
 ### 14.3 Entering download mode
 
@@ -1039,16 +846,16 @@ The helper uses the project Python environment's PySerial miniterm. Exit the mon
 
 Typical console rates:
 
-| Device/console | Typical rate |
-|---|---:|
-| STM32 console | Check the application's UART/console configuration |
+| Device/console                  |                                              Typical rate |
+| ------------------------------- | --------------------------------------------------------: |
+| STM32 console                   |        Check the application's UART/console configuration |
 | ESP32-S3 native USB Serial/JTAG | USB serial; no UART1 baud setting for the native USB link |
-| Classic ESP32 UART0 USB console | Commonly 115200 |
-| ESP32 UART1 link to H7 | 921600 |
+| Classic ESP32 UART0 USB console |                                           Commonly 115200 |
+| ESP32 UART1 link to H7          |                                                    921600 |
 
 Do not confuse the ESP32 console port with UART1 connected to STM32H7.
 
-The S3 overlay reserves GPIO19/GPIO20 for native USB Serial/JTAG and uses UART1 GPIO17/GPIO18 for the H7 link.
+The S3 uses UART1 GPIO17/GPIO18 for H7. The earlier overlay selected native USB Serial/JTAG (GPIO19/20) for console; during crash diagnosis UART0 was recommended as an alternative. Check the active overlay and monitor the matching USB port. UART0 console is normally 115200 baud.
 
 The classic WROOM overlay uses UART0 for its USB console and UART1 GPIO17/GPIO16 for the H7 link. Check the exact board schematic and module before wiring.
 
@@ -1058,21 +865,23 @@ The classic WROOM overlay uses UART0 for its USB console and UART1 GPIO17/GPIO16
 
 The shared ESP application uses UART1 at 921600 baud.
 
+The S3 heartbeat fix adds a dedicated UART worker and a TX mutex. PING receives PONG without waiting for Wi-Fi or TCP. The H7 sends PING every 2 seconds; UART status should be based on heartbeat freshness, not Wi-Fi association. Keep the main service call for other commands.
+
 ### ESP32-S3 DevKitC
 
-| ESP32-S3 signal | GPIO |
-|---|---:|
-| UART1 TX | GPIO17 |
-| UART1 RX | GPIO18 |
-| GND | GND |
+| ESP32-S3 signal |   GPIO |
+| --------------- | -----: |
+| UART1 TX        | GPIO17 |
+| UART1 RX        | GPIO18 |
+| GND             |    GND |
 
 ### Classic ESP32-WROOM DevKitC
 
-| ESP32 signal | GPIO |
-|---|---:|
-| UART1 TX | GPIO17 |
-| UART1 RX | GPIO16 |
-| GND | GND |
+| ESP32 signal |   GPIO |
+| ------------ | -----: |
+| UART1 TX     | GPIO17 |
+| UART1 RX     | GPIO16 |
+| GND          |    GND |
 
 Connect TX to the other board's RX, RX to the other board's TX, and connect grounds.
 
@@ -1091,7 +900,7 @@ The current demonstration path is:
 3. Android sends the existing ASCII `LOC1` line to TCP port `4242`.
 4. ESP32 validates the line and sends `OK\n` to the Android client for a valid sample.
 5. ESP32 forwards a RideCast binary DATA frame over UART1 to STM32H7.
-6. ESP32 mirrors the raw LOC1 sample to Windows by UDP broadcast on port `4243`.
+6. ESP32 attempts to mirror the raw LOC1 sample to Windows by UDP broadcast on port `4243` (pending end-to-end verification).
 7. STM32H7 displays connection status and telemetry.
 8. Windows can render the location in its browser dashboard.
 
@@ -1103,25 +912,25 @@ LOC1,174373728,783665296,0,0,300,51
 
 Fields:
 
-| Field | Meaning |
-|---|---|
-| Latitude | Degrees × 10,000,000 |
+| Field     | Meaning              |
+| --------- | -------------------- |
+| Latitude  | Degrees × 10,000,000 |
 | Longitude | Degrees × 10,000,000 |
-| Speed | cm/s |
-| Heading | centidegrees |
-| Accuracy | cm |
-| Age | ms |
+| Speed     | cm/s                 |
+| Heading   | centidegrees         |
+| Accuracy  | cm                   |
+| Age       | ms                   |
 
 ### Network defaults in the current shared ESP demo
 
-| Setting | Value |
-|---|---|
-| ESP access point address | `192.168.4.1` |
-| Subnet | `192.168.4.0/24` |
-| Android TCP receiver | `192.168.4.1:4242` |
-| Windows UDP mirror | Broadcast port `4243` |
-| DHCP pool start | `192.168.4.10` |
-| DHCP leases | 8 |
+| Setting                  | Value                 |
+| ------------------------ | --------------------- |
+| ESP access point address | `192.168.4.1`         |
+| Subnet                   | `192.168.4.0/24`      |
+| Android TCP receiver     | `192.168.4.1:4242`    |
+| Windows UDP mirror       | Broadcast port `4243` |
+| DHCP pool start          | `192.168.4.10`        |
+| DHCP leases              | 8                     |
 
 The Android phone and Windows PC should use DHCP on the ESP access point. Avoid assigning a static `169.254.x.x` address; that is an IPv4 link-local address and is not the expected RideCast AP lease.
 
@@ -1147,7 +956,17 @@ The Windows PC must be connected to the same ESP32 access point/subnet to receiv
 
 The current demo map uses Leaflet/OpenStreetMap tiles. Real street tiles require an internet connection. The ESP32 AP is a local network and does not automatically provide internet access. An offline schematic can still be used to validate marker movement and telemetry.
 
-The Windows dashboard is independent of STM32H7. STM32H7 remains the primary embedded display and future embedded map target.
+The Windows dashboard is designed to be independent of STM32H7. STM32H7 remains the primary embedded display and future embedded map target.
+
+**Current blocker:** the last reported UDP initialization logged `Enable broadcast failed errno=109` and disabled the mirror. Android GPS/TCP works, but do not mark the Windows mirror working until packets have been received.
+
+To test raw UDP independently, stop the map receiver first, connect phone and PC to the AP and run:
+
+```powershell
+python -u -c "import socket; s=socket.socket(socket.AF_INET,socket.SOCK_DGRAM); s.bind(('0.0.0.0',4243)); print('Listening on UDP 4243'); exec('while True:\n data,addr=s.recvfrom(4096)\n print(addr,data.decode())')"
+```
+
+Start Android streaming and look for `LOC1` datagrams from `192.168.4.1`. Allow UDP 4243 through Windows Firewall on the intended trusted network only. A second Wi-Fi adapter can preserve internet access for map tiles. For the initial demo, keep map rendering on Windows, not embedded tile rendering on H7.
 
 ---
 
@@ -1262,7 +1081,23 @@ Avoid `--pristine` unless necessary. Use a smaller `-j` value if memory pressure
 
 ### ESP flashing says `--esp-idf-path` is required
 
-This is a known integration gap between the current RideCast `build.py` flash wrapper and the Zephyr 4.5.0 ESP32 runner. Build-only is unaffected. Update the helper's ESP flash command to forward the required runner argument before relying on `--all` for ESP targets.
+Check the pinned runner and generated runner arguments if this error occurs. The current S3 flash workflow has worked; do not change a working runner solely because of this historical warning.
+
+---
+
+### DHCP crash when a phone associates
+
+A previously reproduced failure occurred in `net_socket_service` immediately after Wi-Fi association, with `EXCCAUSE 0` and `Invalid SP`. Increasing the socket service stack resolved the reported DHCP failure:
+
+```ini
+CONFIG_NET_SOCKETS_SERVICE_STACK_SIZE=8192
+```
+
+Keep this setting in `esp_common/prj.conf` for the current baseline. The improvement is confirmed by the developer; the exact low-level cause was not independently proven. If the crash returns, capture the fatal exception and thread stack data before changing other modules.
+
+### UART online but Wi-Fi/BLE offline
+
+This is a valid state. Check for `[UART RX] PING | [UART TX] PONG` on the ESP console. If these appear but H7 reports offline, inspect the H7 RX path and dashboard heartbeat logic separately.
 
 ---
 
@@ -1290,7 +1125,7 @@ Use this sequence for a clean workstation.
 ## 21. Development rules
 
 1. **Keep STM32H7 in the architecture.** Standalone ESP operation is an additional capability, not a replacement.
-2. **Preserve the existing build helper interface.** Add new targets without silently changing legacy selectors.
+2. **Keep the unified ESP selectors documented.** All current ESP selectors use `esp_common/`; document any future selector changes.
 3. **Keep build directories isolated.** Never share one CMake build directory between different boards.
 4. **Do not run `--clean` during a build.**
 5. **Do not run `west update` casually.** It changes module revisions and can change build behaviour.
@@ -1330,10 +1165,116 @@ Use this sequence for a clean workstation.
 
 ---
 
-## 23. Current verification status
+## 23. Android companion — v1.0 (Phases 1–5)
 
-This README documents the supplied RideCast root layout, the current `build.py` target selectors and setup behaviour, the previously shared Zephyr build environment, and the shared ESP application architecture.
+Project: [`android/RideCast-Android/`](android/RideCast-Android/README.md). Open this subdirectory in Android Studio, not the repository root. Kotlin/Jetpack Compose and Material 3 provide the dark dashboard with Home, Connection, Activity and Settings screens.
 
-It is an onboarding guide, not a claim that every board has already passed a clean build/flash test on every developer's PC.
+| Phase | Scope                                                                                 |
+| ----- | ------------------------------------------------------------------------------------- |
+| 1     | Dark UI, speedometer, navigation                                                      |
+| 2     | Fused GPS, LOC1 encoding, TCP and ACK                                                 |
+| 3     | Android system Wi-Fi association, network-bound TCP, automatic TCP reconnect          |
+| 4     | Live telemetry, ACK counters and diagnostic logs                                      |
+| 5     | Foreground location service, persistent notification and settings, stale-fix handling |
 
-Before declaring a workstation ready, complete the first-day checklist and save the successful build output for STM32H7, ESP32-S3 and ESP32-WROOM separately.
+The current development conversation records a migration to AGP 9.4.0 and Gradle 9.6.0, with JDK 21 recommended. The developer reports a successful Android build. Check the committed Gradle files for exact versions; the original Android package documentation may still mention the older AGP 8.7.3 / Gradle 8.9 baseline. Keep the actual wrapper, AGP and Compose plugin versions aligned. Update the nested Android README to match the working checkout.
+
+### Build and install (Windows)
+
+From the repository root:
+
+```powershell
+Push-Location .\android\RideCast-Android
+.\gradlew.bat --version
+.\gradlew.bat :app:assembleDebug
+.\gradlew.bat :app:testDebugUnitTest
+adb devices
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+Pop-Location
+```
+
+Use the committed Gradle wrapper; if it is missing, regenerate it for the version specified by the project's wrapper properties. Android Studio SDK Platform 35 is the original project baseline; use the actual `compileSdk` in the current build file. If APK installation reports a signature mismatch, do not uninstall the existing app without considering its data.
+
+### Run and validate
+
+1. Join `Ridcast` from Android Wi-Fi settings using DHCP. Keep the local connection when Android warns it has no internet.
+2. Open RideCast, allow precise location and notifications, and enable device location.
+3. Verify Settings points to `192.168.4.1:4242`, then start streaming while the app is visible.
+4. Check fresh GPS and `OK` ACKs in Activity. A phone-to-ESP ACK does not prove H7 or Windows received a mirror.
+5. Lock the screen, reconnect Wi-Fi, and test stopping through the notification. These lifecycle tests still need to be recorded on hardware.
+
+Android manages Wi-Fi association; automatic TCP reconnect does not guarantee automatic AP reassociation. The foreground location service is subject to OS/OEM power policies. GPS data uses plaintext local TCP; use a trusted AP.
+
+For UI-only development, create an Android Studio virtual device (Google Play system image), select it and press Run. Emulator Extended Controls → Location can supply simulated fixes. The included `tools/mock_esp_server.py` can test TCP without ESP; the Android Emulator host address is `10.0.2.2` if the app's Wi-Fi route selection permits it. Physical ESP Wi-Fi association still requires a real device.
+
+### Commit source and milestone APKs
+
+Commit source, Gradle scripts and wrapper, documentation and selected APKs. Exclude `.gradle/`, `.kotlin/`, `.idea/`, `**/build/`, `local.properties`, signing keys and secrets. In the Android `.gitignore`, ignore `*.apk` and `*.aab`, but allow `!releases/` and `!releases/*.apk`.
+
+From the Android project root after building:
+
+```powershell
+New-Item -ItemType Directory -Force releases
+Copy-Item app/build/outputs/apk/debug/app-debug.apk releases/RideCast-v1.0-debug.apk -Force
+```
+
+From repository root, stage the selected files and review `git status --short` before committing. Only keep milestone APKs; a debug-signed APK is for development/testing, not a production-signed release.
+
+---
+
+## 24. VS Code build and debugging workflow
+
+Recommended extensions: [Dedicated Tasks](https://marketplace.visualstudio.com/items?itemName=janjoerke.dedicated-tasks), [Microsoft C/C++](https://marketplace.visualstudio.com/items?itemName=ms-vscode.cpptools), [RTOS Views](https://marketplace.visualstudio.com/items?itemName=mcu-debug.rtos-views). Open the main repository in VS Code. Use `.vscode/tasks.json` and the Dedicated Tasks sidebar (or Terminal → Run Task) to run build/flash/debug/monitor tasks.
+
+Check existing task labels and ELF paths after the ESP consolidation. Previously separate legacy and shared S3 tasks now invoke the same target. Group tasks by STM32H7, ESP32-S3, WROOM, Heltec, Android and Workspace as applicable; do not assume Android tasks are already configured.
+
+Start a debug server after building and flashing the matching debug firmware:
+
+```powershell
+# STM32H7 (onboard ST-Link via OpenOCD)
+python build.py --debug
+# ESP32-S3 (Espressif OpenOCD via native USB JTAG)
+python build.py --esp32s3 --debug
+```
+
+Run only one default-port debug server at a time. Connect VS Code through a matching architecture-specific GDB and ELF (`localhost:3333` by default). STM32 uses ARM GDB; S3 uses Xtensa GDB. For S3, use the shared `build/esp_common/esp32s3_devkitc_esp32s3_procpu/zephyr/zephyr.elf` path. If halted in boot ROM, continue to a hardware breakpoint at `main` rather than source stepping immediately. S3 software flash breakpoints failed in the observed configuration; use hardware breakpoints and respect the hardware limit. The observed Zephyr OpenOCD runner reports no Xtensa RTOS thread awareness; XRTOS thread listing is not verified for ESP. STM32 RTOS awareness is supported by the relevant Cortex-M runner but must still be tested on the local setup.
+
+---
+
+## 25. Phase 6 — planned work
+
+See [`android/RideCast-Android/docs/PHASE_6_TODO.md`](android/RideCast-Android/docs/PHASE_6_TODO.md) for the detailed roadmap. Finish Windows UDP and standalone validation before expanding features.
+
+- [ ] Versioned navigation protocol, keeping LOC1 compatible.
+- [ ] Android destination search, routing, turn-by-turn instructions and ETA.
+- [ ] ESP forwarding of navigation messages and STM32 dashboard rendering.
+- [ ] Evaluate full-screen embedded maps after the initial Windows-map demo.
+- [ ] BLE discovery, pairing and optional fallback connectivity.
+- [ ] Ride history, extended diagnostics and secure firmware-update design.
+
+Phase 6 is planned, not implemented.
+
+---
+
+## 26. Current verification status
+
+Developer-reported baseline after the UART and DHCP fixes:
+
+| Area                                            | Status                                                       |
+| ----------------------------------------------- | ------------------------------------------------------------ |
+| ESP32-S3 build and flash                        | Working                                                      |
+| STM32H7 ↔ ESP32-S3 PING/PONG                    | Verified in serial logs                                      |
+| Wi-Fi AP and phone association                  | Working                                                      |
+| DHCP                                            | Reported fixed after increasing socket service stack to 8192 |
+| Android v1.0 build                              | Reported successful                                          |
+| Android TCP GPS / ACK                           | Reported working                                             |
+| Windows UDP mirror                              | Pending; last reported initialization failure errno=109      |
+| Standalone ESP + Android + Windows without H7   | Supported by design; full test pending                       |
+| H7 dashboard visual correctness                 | Separate work; not fully verified here                       |
+| Android background streaming and recovery tests | Pending recorded validation                                  |
+| WROOM and Heltec hardware validation            | Pending separate confirmation                                |
+| BLE and Phase 6 navigation                      | Planned                                                      |
+
+Other observed issues for follow-up: AP start/stop/start during boot, and 16 MB physical flash reported with an 8 MB image header. Neither is established as a current blocker. Verify actual board and flash configuration before changing them.
+
+This README records the developer's reported milestone and supplied source/build-helper behavior. It does not claim that every target, feature or clean workstation has passed hardware validation. Record the exact Zephyr revision, SDK, board, firmware build and Android APK version for each test.

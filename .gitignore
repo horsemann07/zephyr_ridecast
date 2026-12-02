@@ -4,6 +4,52 @@ build/
 build-*/
 __pycache__/
 *.pyc
+zephyr_ridecast/android/RideCast-Android/.gitignore
+
+# Gradle caches
+.gradle/
+.kotlin/
+**/build/
+
+# Android Studio
+.idea/
+*.iml
+*.ipr
+*.iws
+
+# Local machine configuration
+local.properties
+
+# Native build outputs
+.cxx/
+.externalNativeBuild/
+
+# Generated files
+captures/
+*.log
+*.hprof
+
+# Signing keys and credentials
+*.jks
+*.keystore
+keystore.properties
+secrets.properties
+.env
+
+# Windows files
+Thumbs.db
+Desktop.ini
+
+# macOS files
+.DS_Store
+
+# APK files
+*.apk
+*.aab
+
+# Allow distributable APK files
+!releases/
+!releases/*.apk
 
 
 # Prerequisites

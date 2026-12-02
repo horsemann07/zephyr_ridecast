@@ -1,0 +1,67 @@
+menu "RideCast ESP common configuration"
+
+config RC_DEMO_SSID
+    string "RideCast SoftAP SSID"
+    default "Ridcast"
+    help
+      SSID advertised by the RideCast ESP access point.
+
+config RC_DEMO_PSK
+    string "RideCast SoftAP WPA2 passphrase"
+    default "RideCast123"
+    help
+      Replace this development default with your own WPA2 passphrase.
+      WPA2 passphrases must contain 8 to 63 characters.
+
+config RC_ESP_TCP_PORT
+    int "Android GPS TCP port"
+    range 1 65535
+    default 4242
+
+config RC_ESP_UDP_PORT
+    int "Windows map UDP port"
+    range 1 65535
+    default 4243
+
+config RC_ESP_AP_CHANNEL
+    int "SoftAP Wi-Fi channel"
+    range 1 13
+    default 6
+
+config RC_ESP_CLIENT_TIMEOUT_MS
+    int "TCP client idle timeout (ms)"
+    range 1000 60000
+    default 5000
+
+config RC_ESP_GPS_STALE_MS
+    int "Maximum age for replaying last GPS fix (ms)"
+    range 1000 60000
+    default 5000
+
+config RC_ESP_DHCP_SCAN_PERIOD_MS
+    int "DHCP lease scan period (ms)"
+    range 100 10000
+    default 500
+
+config RC_ESP_DHCP_RETRY_MS
+    int "DHCP/TCP setup retry period (ms)"
+    range 250 30000
+    default 2000
+
+config RC_ESP_AP_IP
+    string "RideCast SoftAP IPv4 address"
+    default "192.168.4.1"
+
+config RC_ESP_AP_NETMASK
+    string "RideCast SoftAP IPv4 netmask"
+    default "255.255.255.0"
+
+config RC_ESP_DHCP_POOL_START
+    string "DHCP pool first address"
+    default "192.168.4.10"
+
+config RC_ESP_UDP_BROADCAST
+    string "Windows map UDP broadcast address"
+    default "192.168.4.255"
+
+endmenu

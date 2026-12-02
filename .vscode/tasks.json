@@ -18,6 +18,11 @@
             "type": "promptString",
             "description": "Serial monitor baud rate",
             "default": "115200"
+        },
+        {
+            "id": "androidDevice",
+            "type": "promptString",
+            "description": "ADB device serial (see Android: List ADB devices, e.g. emulator-5554)"
         }
     ],
     "tasks": [
@@ -73,7 +78,7 @@
                             "Setup"
                         ]
                     ],
-                    "order": 10
+                    "order": 20
                 }
             },
             "presentation": {
@@ -154,41 +159,7 @@
             "detail": "Build debug firmware for Heltec ESP32."
         },
         {
-            "label": "Build: Legacy ESP32-S3 (Debug)",
-            "type": "process",
-            "command": "python",
-            "args": [
-                "build.py",
-                "--esp32s3",
-                "--build"
-            ],
-            "options": {
-                "cwd": "${workspaceFolder}",
-                "dedicatedTasks": {
-                    "label": "$(package) Debug",
-                    "detail": "Debug firmware build for Legacy ESP32-S3",
-                    "groups": [
-                        [
-                            "Legacy ESP32-S3",
-                            "Build"
-                        ]
-                    ],
-                    "order": 10
-                }
-            },
-            "group": "build",
-            "presentation": {
-                "reveal": "always",
-                "panel": "dedicated",
-                "clear": false,
-                "focus": false,
-                "showReuseMessage": false
-            },
-            "problemMatcher": [],
-            "detail": "Build debug firmware for Legacy ESP32-S3."
-        },
-        {
-            "label": "Build: Shared ESP32-S3 (Debug)",
+            "label": "Build: ESP32-S3 (Debug)",
             "type": "process",
             "command": "python",
             "args": [
@@ -200,10 +171,10 @@
                 "cwd": "${workspaceFolder}",
                 "dedicatedTasks": {
                     "label": "$(package) Debug",
-                    "detail": "Debug firmware build for Shared ESP32-S3",
+                    "detail": "Debug firmware build for ESP32-S3",
                     "groups": [
                         [
-                            "Shared ESP32-S3",
+                            "ESP32-S3",
                             "Build"
                         ]
                     ],
@@ -219,10 +190,10 @@
                 "showReuseMessage": false
             },
             "problemMatcher": [],
-            "detail": "Build debug firmware for Shared ESP32-S3."
+            "detail": "Build debug firmware for ESP32-S3."
         },
         {
-            "label": "Build: Shared ESP32-WROOM (Debug)",
+            "label": "Build: ESP32-WROOM (Debug)",
             "type": "process",
             "command": "python",
             "args": [
@@ -234,10 +205,10 @@
                 "cwd": "${workspaceFolder}",
                 "dedicatedTasks": {
                     "label": "$(package) Debug",
-                    "detail": "Debug firmware build for Shared ESP32-WROOM",
+                    "detail": "Debug firmware build for ESP32-WROOM",
                     "groups": [
                         [
-                            "Shared ESP32-WROOM",
+                            "ESP32-WROOM",
                             "Build"
                         ]
                     ],
@@ -253,7 +224,7 @@
                 "showReuseMessage": false
             },
             "problemMatcher": [],
-            "detail": "Build debug firmware for Shared ESP32-WROOM."
+            "detail": "Build debug firmware for ESP32-WROOM."
         },
         {
             "label": "Build: STM32H7B3-DK (Release)",
@@ -323,41 +294,7 @@
             "detail": "Build release firmware for Heltec ESP32."
         },
         {
-            "label": "Build: Legacy ESP32-S3 (Release)",
-            "type": "process",
-            "command": "python",
-            "args": [
-                "build.py",
-                "--esp32s3",
-                "--release"
-            ],
-            "options": {
-                "cwd": "${workspaceFolder}",
-                "dedicatedTasks": {
-                    "label": "$(package) Release",
-                    "detail": "Release firmware build for Legacy ESP32-S3",
-                    "groups": [
-                        [
-                            "Legacy ESP32-S3",
-                            "Build"
-                        ]
-                    ],
-                    "order": 20
-                }
-            },
-            "group": "build",
-            "presentation": {
-                "reveal": "always",
-                "panel": "dedicated",
-                "clear": false,
-                "focus": false,
-                "showReuseMessage": false
-            },
-            "problemMatcher": [],
-            "detail": "Build release firmware for Legacy ESP32-S3."
-        },
-        {
-            "label": "Build: Shared ESP32-S3 (Release)",
+            "label": "Build: ESP32-S3 (Release)",
             "type": "process",
             "command": "python",
             "args": [
@@ -369,10 +306,10 @@
                 "cwd": "${workspaceFolder}",
                 "dedicatedTasks": {
                     "label": "$(package) Release",
-                    "detail": "Release firmware build for Shared ESP32-S3",
+                    "detail": "Release firmware build for ESP32-S3",
                     "groups": [
                         [
-                            "Shared ESP32-S3",
+                            "ESP32-S3",
                             "Build"
                         ]
                     ],
@@ -388,10 +325,10 @@
                 "showReuseMessage": false
             },
             "problemMatcher": [],
-            "detail": "Build release firmware for Shared ESP32-S3."
+            "detail": "Build release firmware for ESP32-S3."
         },
         {
-            "label": "Build: Shared ESP32-WROOM (Release)",
+            "label": "Build: ESP32-WROOM (Release)",
             "type": "process",
             "command": "python",
             "args": [
@@ -403,10 +340,10 @@
                 "cwd": "${workspaceFolder}",
                 "dedicatedTasks": {
                     "label": "$(package) Release",
-                    "detail": "Release firmware build for Shared ESP32-WROOM",
+                    "detail": "Release firmware build for ESP32-WROOM",
                     "groups": [
                         [
-                            "Shared ESP32-WROOM",
+                            "ESP32-WROOM",
                             "Build"
                         ]
                     ],
@@ -422,7 +359,7 @@
                 "showReuseMessage": false
             },
             "problemMatcher": [],
-            "detail": "Build release firmware for Shared ESP32-WROOM."
+            "detail": "Build release firmware for ESP32-WROOM."
         },
         {
             "label": "Build: STM32H7B3-DK (Debug, Pristine)",
@@ -494,42 +431,7 @@
             "detail": "Pristine debug build for Heltec ESP32."
         },
         {
-            "label": "Build: Legacy ESP32-S3 (Debug, Pristine)",
-            "type": "process",
-            "command": "python",
-            "args": [
-                "build.py",
-                "--esp32s3",
-                "--build",
-                "--pristine"
-            ],
-            "options": {
-                "cwd": "${workspaceFolder}",
-                "dedicatedTasks": {
-                    "label": "$(package) Debug Pristine",
-                    "detail": "Debug Pristine firmware build for Legacy ESP32-S3",
-                    "groups": [
-                        [
-                            "Legacy ESP32-S3",
-                            "Build"
-                        ]
-                    ],
-                    "order": 30
-                }
-            },
-            "group": "build",
-            "presentation": {
-                "reveal": "always",
-                "panel": "dedicated",
-                "clear": false,
-                "focus": false,
-                "showReuseMessage": false
-            },
-            "problemMatcher": [],
-            "detail": "Pristine debug build for Legacy ESP32-S3."
-        },
-        {
-            "label": "Build: Shared ESP32-S3 (Debug, Pristine)",
+            "label": "Build: ESP32-S3 (Debug, Pristine)",
             "type": "process",
             "command": "python",
             "args": [
@@ -542,10 +444,10 @@
                 "cwd": "${workspaceFolder}",
                 "dedicatedTasks": {
                     "label": "$(package) Debug Pristine",
-                    "detail": "Debug Pristine firmware build for Shared ESP32-S3",
+                    "detail": "Debug Pristine firmware build for ESP32-S3",
                     "groups": [
                         [
-                            "Shared ESP32-S3",
+                            "ESP32-S3",
                             "Build"
                         ]
                     ],
@@ -561,10 +463,10 @@
                 "showReuseMessage": false
             },
             "problemMatcher": [],
-            "detail": "Pristine debug build for Shared ESP32-S3."
+            "detail": "Pristine debug build for ESP32-S3."
         },
         {
-            "label": "Build: Shared ESP32-WROOM (Debug, Pristine)",
+            "label": "Build: ESP32-WROOM (Debug, Pristine)",
             "type": "process",
             "command": "python",
             "args": [
@@ -577,10 +479,10 @@
                 "cwd": "${workspaceFolder}",
                 "dedicatedTasks": {
                     "label": "$(package) Debug Pristine",
-                    "detail": "Debug Pristine firmware build for Shared ESP32-WROOM",
+                    "detail": "Debug Pristine firmware build for ESP32-WROOM",
                     "groups": [
                         [
-                            "Shared ESP32-WROOM",
+                            "ESP32-WROOM",
                             "Build"
                         ]
                     ],
@@ -596,7 +498,7 @@
                 "showReuseMessage": false
             },
             "problemMatcher": [],
-            "detail": "Pristine debug build for Shared ESP32-WROOM."
+            "detail": "Pristine debug build for ESP32-WROOM."
         },
         {
             "label": "Configure: STM32H7B3-DK (Debug only)",
@@ -662,39 +564,7 @@
             "problemMatcher": []
         },
         {
-            "label": "Configure: Legacy ESP32-S3 (Debug only)",
-            "type": "process",
-            "command": "python",
-            "args": [
-                "build.py",
-                "--esp32s3",
-                "--configure"
-            ],
-            "options": {
-                "cwd": "${workspaceFolder}",
-                "dedicatedTasks": {
-                    "label": "$(gear) Configure Debug",
-                    "detail": "Configure-only debug build for Legacy ESP32-S3",
-                    "groups": [
-                        [
-                            "Legacy ESP32-S3",
-                            "Configure"
-                        ]
-                    ],
-                    "order": 10
-                }
-            },
-            "presentation": {
-                "reveal": "always",
-                "panel": "dedicated",
-                "clear": false,
-                "focus": false,
-                "showReuseMessage": false
-            },
-            "problemMatcher": []
-        },
-        {
-            "label": "Configure: Shared ESP32-S3 (Debug only)",
+            "label": "Configure: ESP32-S3 (Debug only)",
             "type": "process",
             "command": "python",
             "args": [
@@ -706,10 +576,10 @@
                 "cwd": "${workspaceFolder}",
                 "dedicatedTasks": {
                     "label": "$(gear) Configure Debug",
-                    "detail": "Configure-only debug build for Shared ESP32-S3",
+                    "detail": "Configure-only debug build for ESP32-S3",
                     "groups": [
                         [
-                            "Shared ESP32-S3",
+                            "ESP32-S3",
                             "Configure"
                         ]
                     ],
@@ -726,7 +596,7 @@
             "problemMatcher": []
         },
         {
-            "label": "Configure: Shared ESP32-WROOM (Debug only)",
+            "label": "Configure: ESP32-WROOM (Debug only)",
             "type": "process",
             "command": "python",
             "args": [
@@ -738,10 +608,10 @@
                 "cwd": "${workspaceFolder}",
                 "dedicatedTasks": {
                     "label": "$(gear) Configure Debug",
-                    "detail": "Configure-only debug build for Shared ESP32-WROOM",
+                    "detail": "Configure-only debug build for ESP32-WROOM",
                     "groups": [
                         [
-                            "Shared ESP32-WROOM",
+                            "ESP32-WROOM",
                             "Configure"
                         ]
                     ],
@@ -825,42 +695,7 @@
             "detail": "Prompts for the ESP flashing COM port."
         },
         {
-            "label": "Flash: Legacy ESP32-S3",
-            "type": "process",
-            "command": "python",
-            "args": [
-                "build.py",
-                "--esp32s3",
-                "--flash",
-                "--flash-port",
-                "${input:espFlashPort}"
-            ],
-            "options": {
-                "cwd": "${workspaceFolder}",
-                "dedicatedTasks": {
-                    "label": "$(plug) Flash Firmware",
-                    "detail": "Flash existing firmware to Legacy ESP32-S3",
-                    "groups": [
-                        [
-                            "Legacy ESP32-S3",
-                            "Flash"
-                        ]
-                    ],
-                    "order": 10
-                }
-            },
-            "presentation": {
-                "reveal": "always",
-                "panel": "dedicated",
-                "clear": false,
-                "focus": false,
-                "showReuseMessage": false
-            },
-            "problemMatcher": [],
-            "detail": "Prompts for the ESP flashing COM port."
-        },
-        {
-            "label": "Flash: Shared ESP32-S3",
+            "label": "Flash: ESP32-S3",
             "type": "process",
             "command": "python",
             "args": [
@@ -874,10 +709,10 @@
                 "cwd": "${workspaceFolder}",
                 "dedicatedTasks": {
                     "label": "$(plug) Flash Firmware",
-                    "detail": "Flash existing firmware to Shared ESP32-S3",
+                    "detail": "Flash existing firmware to ESP32-S3",
                     "groups": [
                         [
-                            "Shared ESP32-S3",
+                            "ESP32-S3",
                             "Flash"
                         ]
                     ],
@@ -895,7 +730,7 @@
             "detail": "Prompts for the ESP flashing COM port."
         },
         {
-            "label": "Flash: Shared ESP32-WROOM",
+            "label": "Flash: ESP32-WROOM",
             "type": "process",
             "command": "python",
             "args": [
@@ -909,10 +744,10 @@
                 "cwd": "${workspaceFolder}",
                 "dedicatedTasks": {
                     "label": "$(plug) Flash Firmware",
-                    "detail": "Flash existing firmware to Shared ESP32-WROOM",
+                    "detail": "Flash existing firmware to ESP32-WROOM",
                     "groups": [
                         [
-                            "Shared ESP32-WROOM",
+                            "ESP32-WROOM",
                             "Flash"
                         ]
                     ],
@@ -999,43 +834,7 @@
             "detail": "Builds debug firmware then flashes using the ESP runner."
         },
         {
-            "label": "Build + Flash: Legacy ESP32-S3",
-            "type": "process",
-            "command": "python",
-            "args": [
-                "build.py",
-                "--esp32s3",
-                "--all",
-                "--flash-port",
-                "${input:espFlashPort}"
-            ],
-            "options": {
-                "cwd": "${workspaceFolder}",
-                "dedicatedTasks": {
-                    "label": "$(rocket) Build + Flash",
-                    "detail": "Build and deploy firmware: Legacy ESP32-S3",
-                    "groups": [
-                        [
-                            "Legacy ESP32-S3",
-                            "Deploy"
-                        ]
-                    ],
-                    "order": 20
-                }
-            },
-            "group": "build",
-            "presentation": {
-                "reveal": "always",
-                "panel": "dedicated",
-                "clear": false,
-                "focus": false,
-                "showReuseMessage": false
-            },
-            "problemMatcher": [],
-            "detail": "Builds debug firmware then flashes using the ESP runner."
-        },
-        {
-            "label": "Build + Flash: Shared ESP32-S3",
+            "label": "Build + Flash: ESP32-S3",
             "type": "process",
             "command": "python",
             "args": [
@@ -1049,10 +848,10 @@
                 "cwd": "${workspaceFolder}",
                 "dedicatedTasks": {
                     "label": "$(rocket) Build + Flash",
-                    "detail": "Build and deploy firmware: Shared ESP32-S3",
+                    "detail": "Build and deploy firmware: ESP32-S3",
                     "groups": [
                         [
-                            "Shared ESP32-S3",
+                            "ESP32-S3",
                             "Deploy"
                         ]
                     ],
@@ -1071,7 +870,7 @@
             "detail": "Builds debug firmware then flashes using the ESP runner."
         },
         {
-            "label": "Build + Flash: Shared ESP32-WROOM",
+            "label": "Build + Flash: ESP32-WROOM",
             "type": "process",
             "command": "python",
             "args": [
@@ -1085,10 +884,10 @@
                 "cwd": "${workspaceFolder}",
                 "dedicatedTasks": {
                     "label": "$(rocket) Build + Flash",
-                    "detail": "Build and deploy firmware: Shared ESP32-WROOM",
+                    "detail": "Build and deploy firmware: ESP32-WROOM",
                     "groups": [
                         [
-                            "Shared ESP32-WROOM",
+                            "ESP32-WROOM",
                             "Deploy"
                         ]
                     ],
@@ -1172,40 +971,7 @@
             "detail": "Starts west debugserver/OpenOCD. Leave this terminal running while VS Code GDB attaches."
         },
         {
-            "label": "Debug Server: Legacy ESP32-S3",
-            "type": "process",
-            "command": "python",
-            "args": [
-                "build.py",
-                "--esp32s3",
-                "--debug"
-            ],
-            "options": {
-                "cwd": "${workspaceFolder}",
-                "dedicatedTasks": {
-                    "label": "$(debug) Start GDB Server",
-                    "detail": "Start Zephyr debugserver for Legacy ESP32-S3; keep this terminal open",
-                    "groups": [
-                        [
-                            "Legacy ESP32-S3",
-                            "Debug"
-                        ]
-                    ],
-                    "order": 10
-                }
-            },
-            "presentation": {
-                "reveal": "always",
-                "panel": "dedicated",
-                "clear": false,
-                "focus": true,
-                "showReuseMessage": false
-            },
-            "problemMatcher": [],
-            "detail": "Starts west debugserver/OpenOCD. Leave this terminal running while VS Code GDB attaches."
-        },
-        {
-            "label": "Debug Server: Shared ESP32-S3",
+            "label": "Debug Server: ESP32-S3",
             "type": "process",
             "command": "python",
             "args": [
@@ -1217,10 +983,10 @@
                 "cwd": "${workspaceFolder}",
                 "dedicatedTasks": {
                     "label": "$(debug) Start GDB Server",
-                    "detail": "Start Zephyr debugserver for Shared ESP32-S3; keep this terminal open",
+                    "detail": "Start Zephyr debugserver for ESP32-S3; keep this terminal open",
                     "groups": [
                         [
-                            "Shared ESP32-S3",
+                            "ESP32-S3",
                             "Debug"
                         ]
                     ],
@@ -1238,7 +1004,7 @@
             "detail": "Starts west debugserver/OpenOCD. Leave this terminal running while VS Code GDB attaches."
         },
         {
-            "label": "Debug Server: Shared ESP32-WROOM",
+            "label": "Debug Server: ESP32-WROOM",
             "type": "process",
             "command": "python",
             "args": [
@@ -1250,10 +1016,10 @@
                 "cwd": "${workspaceFolder}",
                 "dedicatedTasks": {
                     "label": "$(debug) Start GDB Server",
-                    "detail": "Start Zephyr debugserver for Shared ESP32-WROOM; keep this terminal open",
+                    "detail": "Start Zephyr debugserver for ESP32-WROOM; keep this terminal open",
                     "groups": [
                         [
-                            "Shared ESP32-WROOM",
+                            "ESP32-WROOM",
                             "Debug"
                         ]
                     ],
@@ -1368,7 +1134,326 @@
                 "showReuseMessage": false
             },
             "problemMatcher": [],
-            "detail": "Deletes the project's build/ directory."
+            "detail": "Deletes all generated Zephyr build directories, not Android outputs. Do not run during builds or debugging."
+        },
+        {
+            "label": "Setup: Fetch Espressif radio blobs",
+            "type": "process",
+            "command": "${workspaceFolder}/zephyr_workspace/.venv/Scripts/west.exe",
+            "args": [
+                "blobs",
+                "fetch",
+                "hal_espressif"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}/zephyr_workspace",
+                "dedicatedTasks": {
+                    "label": "$(cloud-download) Fetch ESP Radio Blobs",
+                    "detail": "Run after West dependencies have been fetched.",
+                    "groups": [
+                        [
+                            "Workspace",
+                            "Setup"
+                        ]
+                    ],
+                    "order": 30
+                }
+            },
+            "presentation": {
+                "reveal": "always",
+                "panel": "dedicated",
+                "clear": false,
+                "focus": false,
+                "showReuseMessage": false
+            },
+            "problemMatcher": [],
+            "detail": "Run after West dependencies have been fetched."
+        },
+        {
+            "label": "Build + Flash + Monitor: ESP32-S3",
+            "type": "process",
+            "command": "python",
+            "args": [
+                "build.py",
+                "--esp-common",
+                "--all",
+                "--flash-port",
+                "${input:espFlashPort}",
+                "--port",
+                "${input:serialPort}",
+                "--baud",
+                "${input:serialBaud}"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}",
+                "dedicatedTasks": {
+                    "label": "$(rocket) Build + Flash + Monitor",
+                    "detail": "Build debug firmware, flash, then open serial console. Stop any existing monitor first.",
+                    "groups": [
+                        [
+                            "ESP32-S3",
+                            "Deploy"
+                        ]
+                    ],
+                    "order": 30
+                }
+            },
+            "presentation": {
+                "reveal": "always",
+                "panel": "dedicated",
+                "clear": false,
+                "focus": true,
+                "showReuseMessage": false
+            },
+            "problemMatcher": [],
+            "detail": "Build debug firmware, flash, then open serial console. Stop any existing monitor first."
+        },
+        {
+            "label": "Build + Flash + Monitor: ESP32-WROOM",
+            "type": "process",
+            "command": "python",
+            "args": [
+                "build.py",
+                "--esp-wroom",
+                "--all",
+                "--flash-port",
+                "${input:espFlashPort}",
+                "--port",
+                "${input:serialPort}",
+                "--baud",
+                "${input:serialBaud}"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}",
+                "dedicatedTasks": {
+                    "label": "$(rocket) Build + Flash + Monitor",
+                    "detail": "Build debug firmware, flash, then open serial console. Stop any existing monitor first.",
+                    "groups": [
+                        [
+                            "ESP32-WROOM",
+                            "Deploy"
+                        ]
+                    ],
+                    "order": 30
+                }
+            },
+            "presentation": {
+                "reveal": "always",
+                "panel": "dedicated",
+                "clear": false,
+                "focus": true,
+                "showReuseMessage": false
+            },
+            "problemMatcher": [],
+            "detail": "Build debug firmware, flash, then open serial console. Stop any existing monitor first."
+        },
+        {
+            "label": "Build + Flash + Monitor: Heltec ESP32",
+            "type": "process",
+            "command": "python",
+            "args": [
+                "build.py",
+                "--esp",
+                "--all",
+                "--flash-port",
+                "${input:espFlashPort}",
+                "--port",
+                "${input:serialPort}",
+                "--baud",
+                "${input:serialBaud}"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}",
+                "dedicatedTasks": {
+                    "label": "$(rocket) Build + Flash + Monitor",
+                    "detail": "Build debug firmware, flash, then open serial console. Stop any existing monitor first.",
+                    "groups": [
+                        [
+                            "Heltec ESP32",
+                            "Deploy"
+                        ]
+                    ],
+                    "order": 30
+                }
+            },
+            "presentation": {
+                "reveal": "always",
+                "panel": "dedicated",
+                "clear": false,
+                "focus": true,
+                "showReuseMessage": false
+            },
+            "problemMatcher": [],
+            "detail": "Build debug firmware, flash, then open serial console. Stop any existing monitor first."
+        },
+        {
+            "label": "Android: Build debug APK",
+            "type": "process",
+            "command": "cmd.exe",
+            "args": [
+                "/d",
+                "/c",
+                "gradlew.bat",
+                ":app:assembleDebug"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}/android/RideCast-Android",
+                "dedicatedTasks": {
+                    "label": "$(package) Build Debug APK",
+                    "detail": "Requires configured Android SDK and compatible JDK.",
+                    "groups": [
+                        [
+                            "Android",
+                            "Build"
+                        ]
+                    ],
+                    "order": 10
+                }
+            },
+            "presentation": {
+                "reveal": "always",
+                "panel": "dedicated",
+                "clear": false,
+                "focus": false,
+                "showReuseMessage": false
+            },
+            "problemMatcher": [],
+            "detail": "Requires configured Android SDK and compatible JDK.",
+            "group": "build"
+        },
+        {
+            "label": "Android: List ADB devices",
+            "type": "process",
+            "command": "adb",
+            "args": [
+                "devices",
+                "-l"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}/android/RideCast-Android",
+                "dedicatedTasks": {
+                    "label": "$(list-unordered) List ADB Devices",
+                    "detail": "Requires Android SDK platform-tools on PATH.",
+                    "groups": [
+                        [
+                            "Android",
+                            "Deploy"
+                        ]
+                    ],
+                    "order": 10
+                }
+            },
+            "presentation": {
+                "reveal": "always",
+                "panel": "dedicated",
+                "clear": false,
+                "focus": false,
+                "showReuseMessage": false
+            },
+            "problemMatcher": [],
+            "detail": "Requires Android SDK platform-tools on PATH."
+        },
+        {
+            "label": "Android: Install debug APK",
+            "type": "process",
+            "command": "adb",
+            "args": [
+                "-s",
+                "${input:androidDevice}",
+                "install",
+                "-r",
+                "-t",
+                "app/build/outputs/apk/debug/app-debug.apk"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}/android/RideCast-Android",
+                "dedicatedTasks": {
+                    "label": "$(plug) Install Debug APK",
+                    "detail": "Install an existing debug APK on the selected phone or running emulator; use adb devices to find the serial.",
+                    "groups": [
+                        [
+                            "Android",
+                            "Deploy"
+                        ]
+                    ],
+                    "order": 20
+                }
+            },
+            "presentation": {
+                "reveal": "always",
+                "panel": "dedicated",
+                "clear": false,
+                "focus": false,
+                "showReuseMessage": false
+            },
+            "problemMatcher": [],
+            "detail": "Install an existing debug APK on the selected phone or running emulator; use adb devices to find the serial."
+        },
+        {
+            "label": "Android: Copy milestone APK",
+            "type": "process",
+            "command": "powershell.exe",
+            "args": [
+                "-NoProfile",
+                "-Command",
+                "$ErrorActionPreference='Stop'; New-Item -ItemType Directory -Force releases | Out-Null; Copy-Item -LiteralPath 'app/build/outputs/apk/debug/app-debug.apk' -Destination 'releases/RideCast-v1.0-debug.apk' -Force"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}/android/RideCast-Android",
+                "dedicatedTasks": {
+                    "label": "$(copy) Copy Milestone APK",
+                    "detail": "Copy an existing debug APK to releases/; overwrites the v1.0 debug APK.",
+                    "groups": [
+                        [
+                            "Android",
+                            "Deploy"
+                        ]
+                    ],
+                    "order": 30
+                }
+            },
+            "presentation": {
+                "reveal": "always",
+                "panel": "dedicated",
+                "clear": false,
+                "focus": false,
+                "showReuseMessage": false
+            },
+            "problemMatcher": [],
+            "detail": "Copy an existing debug APK to releases/; overwrites the v1.0 debug APK."
+        },
+        {
+            "label": "Windows: Listen for RideCast UDP",
+            "type": "process",
+            "command": "python",
+            "args": [
+                "-u",
+                "-c",
+                "import socket; s=socket.socket(socket.AF_INET,socket.SOCK_DGRAM); s.bind(('0.0.0.0',4243)); print('Listening on UDP 4243'); exec('while True:\\n data,addr=s.recvfrom(4096)\\n print(addr,data.decode(errors=\"replace\"))')"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}",
+                "dedicatedTasks": {
+                    "label": "$(radio-tower) UDP 4243 Receiver",
+                    "detail": "Connect PC to RideCast Wi-Fi. Stop other UDP port 4243 listeners first. Ctrl+C to stop.",
+                    "groups": [
+                        [
+                            "Windows Tools",
+                            "Diagnostics"
+                        ]
+                    ],
+                    "order": 10
+                }
+            },
+            "presentation": {
+                "reveal": "always",
+                "panel": "dedicated",
+                "clear": false,
+                "focus": true,
+                "showReuseMessage": false
+            },
+            "problemMatcher": [],
+            "detail": "Connect PC to RideCast Wi-Fi. Stop other UDP port 4243 listeners first. Ctrl+C to stop."
         }
     ]
 }

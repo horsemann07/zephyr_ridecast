@@ -2,21 +2,19 @@
 """RideCast Zephyr build helper (native Windows/PowerShell).
 
 Layout:
-  build.py                  - this script\n    --debug                 - start target-specific Zephyr GDB server
+  build.py                  - this script
   common/                   - shared RideCast protocol and code
   stm32h7b3_dk_app/         - STM32 host Zephyr application
   esp_app/                  - Heltec ESP32 Zephyr application
-  esp32s3/                  - legacy ESP32-S3 DevKitC Zephyr application
-  esp_common/               - new shared ESP32 / ESP32-S3 Zephyr application
+  esp32s3/                  - ESP32-S3 DevKitC Zephyr application
   zephyr_workspace/
     zephyr/                 - Zephyr Git submodule
     .west/                  - West workspace metadata
     .venv/                  - Python environment created by --setup
   build/
     stm32h7b3_dk_app/<board>/ - STM32 generated build
-    esp32s3/<board>/          - legacy ESP32-S3 generated build
+    esp32s3/<board>/          - ESP32-S3 generated build
     esp_app/<board>/          - Heltec generated build
-    esp_common/<board>/       - shared ESP32 / ESP32-S3 generated build
 """
 
 import argparse
@@ -36,10 +34,6 @@ BUILD_ROOT = ROOT / "build"
 DEFAULT_BOARD = "stm32h7b3i_dk"
 ESP_BOARD = "heltec_wifi_lora32_v2/esp32/procpu"
 ESP32S3_BOARD = "esp32s3_devkitc/esp32s3/procpu"
-
-# New shared application: the same esp_common/ source builds for both targets.
-ESP_COMMON_S3_BOARD = "esp32s3_devkitc/esp32s3/procpu"
-ESP_WROOM_BOARD = "esp32_devkitc/esp32/procpu"
 
 
 def venv_python():
@@ -107,7 +101,6 @@ def setup(fetch_deps=False):
             "install",
             "west",
             "pyserial",
-            "esptool",
             "-r",
             ZEPHYR_DIR / "scripts" / "requirements.txt",
         ],
@@ -185,26 +178,11 @@ def build(board, profile, app_dir, pristine=False, configure_only=False, jobs=4)
         print(f"Using target build directory: {build_dir}")
 
     # Zephyr uses Kconfig optimization choices, not merely CMAKE_BUILD_TYPE.
-    if profile == "debug":
-        config = [
-            "-DCONFIG_DEBUG=y",
-            "-DCONFIG_DEBUG_OPTIMIZATIONS=y",
-            "-DCONFIG_ASSERT=y",
-            "-DCONFIG_DEBUG_THREAD_INFO=y",
-            "-DCONFIG_THREAD_STACK_INFO=y",
-        ]
-
-        if app_dir.name in ("esp32s3", "esp_app", "esp_common"):
-            config += [
-                "-DOPENOCD=C:/tools/openocd-esp32/bin/openocd.exe",
-                "-DOPENOCD_DEFAULT_PATH=C:/tools/openocd-esp32/share/openocd/scripts",
-            ]
-    else:
-        config = [
-            "-DCONFIG_DEBUG=n",
-            "-DCONFIG_SIZE_OPTIMIZATIONS=y",
-            "-DCONFIG_ASSERT=n",
-        ]
+    config = (
+        ["-DCONFIG_DEBUG=y", "-DCONFIG_DEBUG_OPTIMIZATIONS=y", "-DCONFIG_ASSERT=y"]
+        if profile == "debug"
+        else ["-DCONFIG_DEBUG=n", "-DCONFIG_SIZE_OPTIMIZATIONS=y", "-DCONFIG_ASSERT=n"]
+    )
 
     command = [
         west_exe(),
@@ -245,50 +223,6 @@ def flash(board, app_dir, flash_port=None):
     run(command, env=cmd_env())
 
 
-def debugserver(board, app_dir, debug_runner=None):
-    """Start the Zephyr GDB server for the selected target.
-
-    OpenOCD is used for the STM32 and ESP targets:
-      - STM32H7B3I-DK: OpenOCD uses the board's ST-LINK interface.
-      - Heltec ESP32: Espressif-patched OpenOCD.
-      - Legacy ESP32-S3: Espressif-patched OpenOCD.
-      - Shared esp_common ESP32 / ESP32-S3: Espressif-patched OpenOCD.
-    """
-    needs_workspace()
-    build_dir = target_build_dir(app_dir, board)
-    state_file = build_dir / ".ridecast-profile.json"
-    current = current_build(state_file)
-
-    if current is None or current.get("board") != board or current.get("app") != app_dir.name:
-        raise RuntimeError(
-            f"Build target differs from {app_dir.name} ({board}). Build it first."
-        )
-    if current.get("profile") != "debug":
-        raise RuntimeError(
-            "Debug server requires a DEBUG build. Run the build command first: "
-            "python build.py --build (add --esp, --esp32s3, --esp-common, "
-            "or --esp-wroom as appropriate)."
-        )
-
-    elf = build_dir / "zephyr" / "zephyr.elf"
-    if not elf.is_file():
-        raise RuntimeError(f"No firmware ELF found: {elf}. Build this target first.")
-
-    # The STM32H7B3I-DK's OpenOCD runner talks to its onboard ST-LINK.
-    # ESP32 targets require Espressif's patched OpenOCD.
-    runner = debug_runner or "openocd"
-    print(f"Starting Zephyr debug server: target={app_dir.name}, runner={runner}")
-    command = [
-        west_exe(),
-        "debugserver",
-        "-d",
-        build_dir,
-        "--runner",
-        runner,
-    ]
-    run(command, env=cmd_env())
-
-
 def list_ports():
     if not venv_python().is_file():
         raise RuntimeError("Run --setup first")
@@ -312,10 +246,7 @@ def monitor(port, baud):
 
 def main():
     parser = argparse.ArgumentParser(
-        description=(
-            "RideCast build helper: STM32 (default), legacy Heltec/ESP32-S3, "
-            "or shared esp_common ESP32 / ESP32-S3 firmware"
-        ),
+        description="RideCast STM32 (default) / Heltec ESP32 / ESP32-S3 build helper",
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
     actions = parser.add_mutually_exclusive_group(required=False)
@@ -332,10 +263,6 @@ def main():
     actions.add_argument(
         "--configure", action="store_true", help="Configure DEBUG only"
     )
-    actions.add_argument(
-        "--debug", action="store_true",
-        help="Start the Zephyr GDB debug server (OpenOCD/ST-LINK or ESP32)"
-    )
     actions.add_argument("-c", "--clean", action="store_true", help="Delete build/")
     actions.add_argument(
         "-f", "--flash", action="store_true", help="Flash existing build/"
@@ -347,29 +274,11 @@ def main():
     )
 
     targets = parser.add_mutually_exclusive_group()
-    targets.add_argument("--esp", action="store_true", help="Build legacy Heltec esp_app/")
-    targets.add_argument(
-        "--esp32s3", action="store_true",
-        help="Build legacy ESP32-S3 application from esp32s3/"
-    )
-    targets.add_argument(
-        "--esp-common", action="store_true",
-        help=(
-            "Build the new shared esp_common/ application for ESP32-S3 "
-            "(default board; override with --board)"
-        ),
-    )
-    targets.add_argument(
-        "--esp-wroom", action="store_true",
-        help="Build the new shared esp_common/ application for classic ESP32-WROOM-32",
-    )
+    targets.add_argument("--esp", action="store_true", help="Build Heltec esp_app/")
+    targets.add_argument("--esp32s3", action="store_true", help="Build ESP32-S3 esp32s3/")
     parser.add_argument("--board", help="Override the selected application's board target")
     parser.add_argument("--port", help="Serial monitor COM port, e.g. COM5")
     parser.add_argument("--flash-port", help="ESP flashing COM port, e.g. COM7")
-    parser.add_argument(
-        "--debug-runner",
-        help="Override debug runner (default: openocd; e.g. stlink_gdbserver if supported)",
-    )
     parser.add_argument("--baud", type=int, default=115200, help="Serial baud rate")
     parser.add_argument(
         "--pristine", action="store_true", help="Force clean reconfiguration"
@@ -380,20 +289,14 @@ def main():
     parser.add_argument("-j", "--jobs", type=int, default=4, help="Parallel build jobs")
 
     args = parser.parse_args()
-    if args.esp_wroom:
-        app_dir, default_board = ROOT / "esp_common", ESP_WROOM_BOARD
-    elif args.esp_common:
-        app_dir, default_board = ROOT / "esp_common", ESP_COMMON_S3_BOARD
-    elif args.esp32s3:
+    if args.esp32s3:
         app_dir, default_board = ROOT / "esp32s3", ESP32S3_BOARD
     elif args.esp:
         app_dir, default_board = ROOT / "esp_app", ESP_BOARD
     else:
         app_dir, default_board = ROOT / "stm32h7b3_dk_app", DEFAULT_BOARD
-
     board = args.board or default_board
-    is_esp_target = args.esp or args.esp32s3 or args.esp_common or args.esp_wroom
-    if args.flash_port and not (is_esp_target and (args.flash or args.all)):
+    if args.flash_port and not ((args.esp or args.esp32s3) and (args.flash or args.all)):
         parser.error("--flash-port requires an ESP target and --flash or --all")
     if args.fetch_deps and not args.setup:
         parser.error("--fetch-deps requires --setup")
@@ -401,11 +304,6 @@ def main():
         parser.error("--jobs and --baud must be positive")
 
     try:
-        if not (args.setup or args.activate or args.clean or args.ports or args.monitor):
-            print(
-                f"Selected target: app={app_dir.name}, board={board}",
-                flush=True,
-            )
         if args.setup:
             setup(args.fetch_deps)
         elif args.activate:
@@ -422,8 +320,6 @@ def main():
             monitor(args.port, args.baud)
         elif args.flash:
             flash(board, app_dir, args.flash_port)
-        elif args.debug:
-            debugserver(board, app_dir, args.debug_runner)
         elif args.configure:
             build(board, "debug", app_dir, args.pristine, True, args.jobs)
         elif args.all:
@@ -446,4 +342,9 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+
+    except KeyboardInterrupt:
+        print("\n[INFO] Operation cancelled by user.")
+        sys.exit(130)

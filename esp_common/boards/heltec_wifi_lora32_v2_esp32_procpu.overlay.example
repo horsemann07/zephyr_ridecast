@@ -1,0 +1,6 @@
+/* Copy your existing Heltec app.overlay (or board-specific overlay) here.
+ * Rename this file to heltec_wifi_lora32_v2_esp32_procpu.overlay only after
+ * adding the verified UART controller/pinctrl and ridecast-uart alias.
+ * No GPIO mapping is assumed. Without the alias the firmware runs standalone.
+ * Preserve the board console and any required peripheral configuration.
+ */
