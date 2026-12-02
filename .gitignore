@@ -48,8 +48,8 @@ Desktop.ini
 *.aab
 
 # Allow distributable APK files
-!releases/
-!releases/*.apk
+# !releases/
+# !releases/*.apk
 
 
 # Prerequisites
