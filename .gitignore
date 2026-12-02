@@ -44,7 +44,7 @@ Desktop.ini
 .DS_Store
 
 # APK files
-*.apk
+# *.apk
 *.aab
 
 # Allow distributable APK files
