@@ -12,6 +12,7 @@
 #include "rc_esp_dhcp.h"
 #include "rc_esp_udp.h"
 #include "rc_esp_tcp.h"
+#include "rc_esp_map.h"
 
 #define RC_ESP_MAIN_LOOP_DELAY_MS 10
 
@@ -46,6 +47,8 @@ int rc_esp_app_run(void)
     if (rc_esp_tcp_init() != 0) {
         printk("[BOOT] TCP listener will retry initialization\n");
     }
+
+    rc_esp_map_start();
 
     printk("[BOOT] Main services running\n");
 

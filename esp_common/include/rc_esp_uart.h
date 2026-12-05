@@ -25,6 +25,10 @@ void rc_esp_uart_send_frame(uint8_t type,
                            uint8_t transport,
                            const char *payload);
 
+/* Binary-safe bounded frame; optionally return wire sequence for flow control. */
+bool rc_esp_uart_send_binary(uint8_t type, uint8_t message_id, uint8_t transport,
+                            const uint8_t *payload, uint16_t length, uint16_t *sequence);
+
 /* Safe to call from network-management callbacks. */
 void rc_esp_uart_queue_status(uint8_t message_id,
                              uint8_t transport,

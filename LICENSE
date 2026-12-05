@@ -1,30 +1,74 @@
-RideCast Proprietary License
+# RideCast Proprietary Software License
 
-Copyright (c) 2025-2026, Navyantra
-
+Copyright (c) 2025–2026 Raghav Jha.
 All rights reserved.
 
-1. **Ownership**
-   This software and all associated documentation, code, and assets (collectively “Software”) are the sole property of Navyantra.  
+## 1. Ownership and Intellectual Property
 
-2. **Restrictions**
-   You may NOT, without prior written consent from the owner:  
-   - Copy, distribute, or sublicense the Software.  
-   - Modify, translate, or create derivative works of the Software.  
-   - Use the Software for any commercial purpose or public deployment.  
-   - Share, transfer, or disclose the Software to any third party.
+RideCast, including its original source code, firmware, software, architecture, documentation, designs, graphical assets, and associated materials (collectively referred to as the "Software"), is the intellectual property of Raghav Jha (the "Owner").
 
-3. **Use**
-   Use of the Software is only permitted if you have received explicit written authorization from the owner.  
+All rights, title, and interest in the Owner's original contributions remain exclusively with the Owner.
 
-4. **Disclaimer**
-   The Software is provided “as-is” without any warranties, express or implied. The owner shall not be liable for any damages arising from use or misuse of the Software.
+## 2. License Grant
 
-5. **Termination**
-   Any violation of this license will result in automatic termination of your rights to use the Software.  
+No license or permission to use the Software is granted unless explicitly authorized in writing by the Owner.
+
+Any authorized use shall be limited to the specific purpose, duration, and conditions stated in the written authorization.
+
+## 3. Restrictions
+
+Unless expressly authorized in writing by the Owner or permitted by applicable law, no person or organization may:
+
+- Copy, reproduce, distribute, publish, or sublicense the Software.
+- Modify, adapt, translate, or create derivative works.
+- Reverse engineer, decompile, or disassemble proprietary components.
+- Use the Software for commercial, educational, research, or public deployment purposes.
+- Incorporate the Software into another application, product, or service.
+- Sell, rent, lease, transfer, or otherwise commercially exploit the Software.
+- Disclose proprietary source code, documentation, or technical information to unauthorized third parties.
+- Remove or alter copyright notices, ownership statements, or licensing information.
+- Use the Software or its proprietary source code for AI or machine learning model training without authorization.
+
+## 4. Confidentiality
+
+Non-public portions of the Software and associated technical information shall be treated as confidential and shall not be disclosed without prior written permission from the Owner.
+
+## 5. Third-Party Components
+
+The Software may incorporate or depend upon third-party software, libraries, frameworks, development tools, and services.
+
+Such components remain subject to their respective licenses, copyright notices, and terms of use. Nothing in this license shall override or restrict rights granted under applicable third-party licenses.
+
+## 6. Disclaimer of Warranty
+
+THE SOFTWARE IS PROVIDED "AS IS" AND "AS AVAILABLE", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, NON-INFRINGEMENT, ACCURACY, RELIABILITY, OR SAFETY.
+
+## 7. Limitation of Liability
+
+TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, THE OWNER SHALL NOT BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, OR OTHER DAMAGES ARISING FROM THE USE, MISUSE, MODIFICATION, OR INABILITY TO USE THE SOFTWARE.
+
+## 8. Termination
+
+Any authorization granted under this license shall automatically terminate upon violation of its terms.
+
+Upon termination, the authorized party must immediately cease using the proprietary Software and remove all unauthorized copies under its control, subject to applicable law.
+
+## 9. Reservation of Rights
+
+All rights not expressly granted in writing are reserved by the Owner.
+
+Access to the Software, whether through a public or private repository, does not itself constitute permission to use, reproduce, modify, or distribute the Software.
+
+## 10. Licensing and Permissions
+
+For licensing inquiries, collaboration requests, or permission to use the Software, contact the Owner directly.
+
+**Owner:** Raghav Jha
+
+**Project:** RideCast
+
+**License Type:** Proprietary — All Rights Reserved
 
 ---
 
-For permission requests or licensing inquiries, contact:  
-**Navyantra**  
-Email: navyantratechnologies@gmail.com
+Unauthorized use, reproduction, or distribution of proprietary portions of this Software is prohibited, except as permitted by applicable law.

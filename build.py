@@ -290,9 +290,9 @@ def main():
 
     args = parser.parse_args()
     if args.esp32s3:
-        app_dir, default_board = ROOT / "esp32s3", ESP32S3_BOARD
+        app_dir, default_board = ROOT / "esp_common", ESP32S3_BOARD
     elif args.esp:
-        app_dir, default_board = ROOT / "esp_app", ESP_BOARD
+        app_dir, default_board = ROOT / "esp_common", ESP_BOARD
     else:
         app_dir, default_board = ROOT / "stm32h7b3_dk_app", DEFAULT_BOARD
     board = args.board or default_board

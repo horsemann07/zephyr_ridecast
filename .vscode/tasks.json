@@ -1297,7 +1297,7 @@
                 ":app:assembleDebug"
             ],
             "options": {
-                "cwd": "${workspaceFolder}/android/RideCast-Android",
+                "cwd": "${workspaceFolder}/andriod/RideCast-Android",
                 "dedicatedTasks": {
                     "label": "$(package) Build Debug APK",
                     "detail": "Requires configured Android SDK and compatible JDK.",
@@ -1330,7 +1330,7 @@
                 "-l"
             ],
             "options": {
-                "cwd": "${workspaceFolder}/android/RideCast-Android",
+                "cwd": "${workspaceFolder}/andriod/RideCast-Android",
                 "dedicatedTasks": {
                     "label": "$(list-unordered) List ADB Devices",
                     "detail": "Requires Android SDK platform-tools on PATH.",
@@ -1366,7 +1366,7 @@
                 "app/build/outputs/apk/debug/app-debug.apk"
             ],
             "options": {
-                "cwd": "${workspaceFolder}/android/RideCast-Android",
+                "cwd": "${workspaceFolder}/andriod/RideCast-Android",
                 "dedicatedTasks": {
                     "label": "$(plug) Install Debug APK",
                     "detail": "Install an existing debug APK on the selected phone or running emulator; use adb devices to find the serial.",
@@ -1396,13 +1396,13 @@
             "args": [
                 "-NoProfile",
                 "-Command",
-                "$ErrorActionPreference='Stop'; New-Item -ItemType Directory -Force releases | Out-Null; Copy-Item -LiteralPath 'app/build/outputs/apk/debug/app-debug.apk' -Destination 'releases/RideCast-v1.0-debug.apk' -Force"
+                "$ErrorActionPreference='Stop'; New-Item -ItemType Directory -Force releases | Out-Null; Copy-Item -LiteralPath 'app/build/outputs/apk/debug/app-debug.apk' -Destination 'releases/RideCast-v1.1-debug.apk' -Force"
             ],
             "options": {
-                "cwd": "${workspaceFolder}/android/RideCast-Android",
+                "cwd": "${workspaceFolder}/andriod/RideCast-Android",
                 "dedicatedTasks": {
                     "label": "$(copy) Copy Milestone APK",
-                    "detail": "Copy an existing debug APK to releases/; overwrites the v1.0 debug APK.",
+                    "detail": "Copy an existing debug APK to releases/; updates the v1.1 debug APK (retains v1.0).",
                     "groups": [
                         [
                             "Android",
@@ -1420,7 +1420,7 @@
                 "showReuseMessage": false
             },
             "problemMatcher": [],
-            "detail": "Copy an existing debug APK to releases/; overwrites the v1.0 debug APK."
+            "detail": "Copy an existing debug APK to releases/; updates the v1.1 debug APK (retains v1.0)."
         },
         {
             "label": "Windows: Listen for RideCast UDP",

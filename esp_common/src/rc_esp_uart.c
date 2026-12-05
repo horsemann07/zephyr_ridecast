@@ -20,6 +20,7 @@
 #include "rc_esp_config.h"
 #include "rc_esp_uart.h"
 #include "rc_esp_command.h"
+#include "rc_esp_map.h"
 
 #define HOST_NODE DT_ALIAS(ridecast_uart)
 #define UART_STACK_SIZE 4096
@@ -96,42 +97,37 @@ bool rc_esp_uart_is_ready(void)
     return atomic_get(&uart_ready) != 0;
 }
 
-void rc_esp_uart_send_frame(uint8_t type, uint8_t message_id,
-                            uint8_t transport, const char *payload)
+bool rc_esp_uart_send_binary(uint8_t type, uint8_t message_id, uint8_t transport,
+                            const uint8_t *payload, uint16_t length, uint16_t *sequence)
 {
-    if (!rc_esp_uart_is_ready()) {
-        return;
-    }
-    /* Polling TX and mutex require thread context. Use queue_status in ISR. */
-    if (k_is_in_isr()) {
-        printk("[UART] direct TX from ISR rejected\n");
-        return;
-    }
-
+    if (!rc_esp_uart_is_ready() || k_is_in_isr() ||
+        length > RC_ESP_UART_TX_PAYLOAD_MAX || (length && !payload)) return false;
     uint8_t bytes[RC_FRAME_MIN_LEN + RC_ESP_UART_TX_PAYLOAD_MAX];
-    size_t payload_len = (payload == NULL) ? 0U : strlen(payload);
-    if (payload_len > RC_ESP_UART_TX_PAYLOAD_MAX) {
-        printk("[UART] Payload too long; dropped (%u bytes)\n",
-               (unsigned int)payload_len);
-        return;
-    }
-
-    /* Serialize sequence assignment and the entire wire frame. */
     k_mutex_lock(&uart_tx_lock, K_FOREVER);
+    uint16_t seq = ++tx_sequence;
     bytes[0] = rc_make_header(RC_PROTOCOL_VERSION, type, RC_FLAG_NONE);
     bytes[1] = message_id;
     bytes[2] = transport;
-    rc_write_u16(bytes + 3, ++tx_sequence);
-    rc_write_u16(bytes + 5, (uint16_t)payload_len);
-    if (payload_len > 0U) {
-        memcpy(bytes + RC_FRAME_FIXED_LEN, payload, payload_len);
-    }
-    rc_write_u16(bytes + RC_FRAME_FIXED_LEN + payload_len,
-                 rc_crc16(bytes, (uint16_t)(RC_FRAME_FIXED_LEN + payload_len)));
-    for (size_t i = 0U; i < RC_FRAME_MIN_LEN + payload_len; ++i) {
-        uart_poll_out(host_uart, bytes[i]);
-    }
+    rc_write_u16(bytes + 3, seq);
+    rc_write_u16(bytes + 5, length);
+    if(length) memcpy(bytes + RC_FRAME_FIXED_LEN, payload, length);
+    rc_write_u16(bytes + RC_FRAME_FIXED_LEN + length,
+                 rc_crc16(bytes, (uint16_t)(RC_FRAME_FIXED_LEN + length)));
+    for(size_t i=0;i<RC_FRAME_MIN_LEN+length;i++) uart_poll_out(host_uart, bytes[i]);
+    if(sequence) *sequence=seq;
     k_mutex_unlock(&uart_tx_lock);
+    return true;
+}
+
+void rc_esp_uart_send_frame(uint8_t type, uint8_t message_id,
+                            uint8_t transport, const char *payload)
+{
+    size_t n=payload?strlen(payload):0U;
+    if(n>RC_ESP_UART_TX_PAYLOAD_MAX) {
+        printk("[UART] Payload too long; dropped (%u bytes)\n",(unsigned)n);
+        return;
+    }
+    (void)rc_esp_uart_send_binary(type,message_id,transport,(const uint8_t*)payload,(uint16_t)n,NULL);
 }
 
 void rc_esp_uart_queue_status(uint8_t message_id, uint8_t transport,
@@ -199,6 +195,8 @@ static void service_command_rx(void)
             rc_esp_uart_send_frame(eRcTypeStatus, eRcMsgPong,
                                    RC_TRANSPORT_COMMON, NULL);
             printk("[UART RX] PING | [UART TX] PONG\n");
+        } else if (frame.messageId == eRcMsgMapAck) {
+            rc_esp_map_ack(frame.sequence);
         } else {
             struct queued_command cmd;
             memcpy(cmd.bytes, command_bytes, sizeof(cmd.bytes));

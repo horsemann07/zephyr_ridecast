@@ -11,6 +11,7 @@ target_sources(app PRIVATE
     ${CMAKE_CURRENT_LIST_DIR}/src/rc_esp_dhcp.c
     ${CMAKE_CURRENT_LIST_DIR}/src/rc_esp_tcp.c
     ${CMAKE_CURRENT_LIST_DIR}/src/rc_esp_udp.c
+    ${CMAKE_CURRENT_LIST_DIR}/src/rc_esp_map.c
 )
 
 # The shared protocol/LOC1 helpers may be implemented as .c files in common/.

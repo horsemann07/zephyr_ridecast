@@ -10,60 +10,60 @@ This README is the onboarding guide for a new developer. It explains the reposit
 
 ## 1. System overview
 
-RideCast uses the ESP32 for connectivity and the STM32H7 as the primary embedded host/display.
+**Current release: v1.3.3 — OSM Navigation + Dual Network Fix (6 December 2026).**
 
-```text
-                         Android phone
-                         RideCast Android v1.0
-                              |
-                       Wi-Fi / TCP 4242
-                         LOC1 messages
-                              |
-                              v
-                    +-------------------+
-                    |      ESP32        |
-                    |                   |
-                    | Wi-Fi AP + DHCP   |
-                    | TCP GPS receiver  |
-                    | BLE (future work) |
-                    | UART bridge       |
-                    | UDP map mirror    |
-                    +-------------------+
-                         |           |
-             UART1       |           | UDP broadcast
-          921600 baud    |           | port 4243
-                         v           v
-                 +-------------+  +----------------+
-                 |  STM32H7    |  | Windows PC     |
-                 |             |  | Python receiver|
-                 | Primary LCD |  | Browser map    |
-                 | Status      |  | Diagnostics    |
-                 | Telemetry   |  +----------------+
-                 | Future map  |
-                 +-------------+
+The first navigation-display milestone is achieved on the bench, as reported by the developer: real street maps, destination search, a blue route, next-turn guidance, remaining distance and ETA on Android and STM32H7. Moving-route validation is still pending. This is a learning/demo prototype, not a road-validated product.
+
+See [MILESTONE.md](MILESTONE.md) for the detailed checklist and future roadmap, and [CHANGELOG.md](CHANGELOG.md) for release history.
+
+```mermaid
+flowchart TD
+    OSM[OpenStreetMap tiles] --> APP[RideCast Android]
+    ORS[HeiGIT search and directions] --> APP
+    GPS[Native Android GPS] --> APP
+    APP -->|Wi-Fi TCP 4242: LOC1 + NAV1| ESP[ESP32-S3 AP + DHCP]
+    APP -->|Wi-Fi TCP 4244: RCM1 / RCM2 JPEG| ESP
+    ESP -->|UART 921600 baud| H7[STM32H7: LVGL map and guidance]
+    H7 -->|Map ACK / heartbeat| ESP
+    ESP -.->|Optional UDP 4243| PC[Windows diagnostics]
 ```
 
-### Responsibilities
+| Component | Responsibility |
+|---|---|
+| Android v1.3.3 | Native GPS, OSM map composition, HeiGIT destination search and routing, navigation progress, usage protection and dual-network handling |
+| ESP32-S3 | Wi-Fi AP, DHCP, GPS/navigation and map TCP channels, UART forwarding and independent heartbeat worker |
+| STM32H7 | 480 × 272 LCD, JPEG decoding to RGB565, LVGL map and guidance, live telemetry, light User/Debug interface |
+| Windows | Build, flashing, debugging and optional telemetry/map diagnostics |
 
-| Component                             | Responsibility                                                                                                     |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| ESP32-S3 / ESP32-WROOM / Heltec ESP32 | Wi-Fi access point, DHCP, Android TCP GPS input, LOC1 validation, UART forwarding, Windows UDP mirror              |
-| STM32H7                               | Primary embedded display, UART protocol reception, connection notifications, GPS telemetry and future embedded map |
-| Android companion v1.0                | Live GPS, Wi-Fi/TCP LOC1 streaming, ACK diagnostics, settings and foreground location service                      |
-| Windows tools                         | Build/flash tools, serial diagnostics, optional live-map demonstration                                             |
+### Current operating behaviour
 
-### Important operating behaviour
+- Android uses validated internet or cellular fallback for online providers, and the ESP32 Wi-Fi network for vehicle TCP sockets. No process-wide network binding.
+- ESP32 accepts and acknowledges valid GPS messages even without H7. A dedicated UART worker handles PING/PONG independently of network services; UART TX is serialized.
+- H7 is the primary embedded display. Windows UDP mirroring is optional and remains unverified (historical broadcast errno=109).
+- Google Maps-based development releases are historical. The current Android demo uses OSM and HeiGIT, with no paid Google fallback.
+- BLE, calls, notifications, music controls and iPhone integration are future phases; no BLE readiness is implied by the architecture.
 
-- STM32H7 remains the primary embedded host and display.
-- ESP32 can continue receiving Android GPS when STM32H7 is disconnected.
-- A missing H7 heartbeat must not prevent the ESP32 from accepting a valid Android GPS connection.
-- Valid Android location messages are acknowledged independently of optional UART/UDP forwarding.
-- When H7 is connected, the ESP32 continues sending RideCast status and location frames over UART.
-- Windows UDP mirroring is designed to work without STM32H7; end-to-end UDP reception is not yet verified and the last reported initialization failed with errno=109.
-- The ESP UART worker answers PING/PONG independently of Wi-Fi, DHCP, TCP and BLE; network commands remain in the application service loop. UART TX is serialized with a mutex.
-- Standalone ESP32 operation is for resilience and testing. It does not replace STM32H7.
+### Final infotainment vision — reference designs
 
-The current shared ESP demo application reports BLE as future work; do not assume BLE functionality is implemented merely because BLE is part of the planned architecture.
+The following three original reference images define the planned RideCast infotainment system. They illustrate the **target design**, not screenshots of the current v1.3.3 firmware. The current stationary navigation demo is the first milestone toward this goal.
+
+#### Target light-mode STM32H7 dashboard
+
+![RideCast target dashboard with Maps, Calls, Music, Alerts and Home tabs](docs/images/ridecast-target-dashboard.png)
+
+The target dashboard combines map guidance, turn instructions, remaining distance, ETA, speed and phone battery status. Calls, music and alerts are planned for subsequent releases.
+
+#### Target Wi-Fi and BLE architecture
+
+![RideCast target smartphone, ESP32-S3 and STM32H7 architecture](docs/images/ridecast-target-architecture.png)
+
+Wi-Fi carries maps, route geometry and GPS; BLE is planned for notifications, device status and phone controls. ESP32-S3 forwards events and data over the existing UART link to STM32H7.
+
+#### Target helmet audio architecture
+
+![RideCast phone-to-helmet audio and display-control architecture](docs/images/ridecast-helmet-audio.png)
+
+The phone handles call and music audio through the paired helmet headset. RideCast provides display and supported controls; STM32H7 does not process the audio stream. This is a future integration milestone.
 
 ---
 
@@ -173,7 +173,7 @@ zephyr_ridecast/
 │   └── RideCast-Android/
 │       ├── app/                   # Kotlin / Jetpack Compose sources
 │       ├── gradle/                # wrapper configuration
-│       ├── docs/                  # architecture, tests, Phase 6 roadmap
+│       ├── docs/                  # architecture, tests and roadmap
 │       ├── tools/                 # mock TCP server and helper tools
 │       ├── releases/              # milestone APKs (when copied here)
 │       └── README.md
@@ -186,6 +186,8 @@ zephyr_ridecast/
 ├── build/                         # generated, isolated firmware builds
 ├── build.py                       # main firmware build/flash/debug helper
 ├── README.md
+├── MILESTONE.md                   # checklist and future release mapping
+├── CHANGELOG.md                   # version history
 └── .gitmodules
 ```
 
@@ -891,48 +893,41 @@ The STM32 side must use the UART peripheral and pin configuration selected by th
 
 ---
 
-## 17. RideCast GPS data path
+## 17. RideCast GPS, navigation and map data paths
 
-The current demonstration path is:
+1. Android obtains native GPS fixes, searches destinations and calculates routes through HeiGIT using the internet network.
+2. Android joins the ESP32 AP using DHCP and binds vehicle sockets to that Wi-Fi network.
+3. TCP 4242 carries `LOC1` GPS and `NAV1` navigation messages. Valid GPS samples receive `OK\n` independently of optional forwarding.
+4. Android composes street tiles and the route into a JPEG; TCP 4244 carries the map with RCM2 geographic metadata (RCM1 remains compatible).
+5. ESP32 forwards shared UART frames to H7; H7 decodes the JPEG and displays map, telemetry and guidance. Map transfer has its own acknowledgements.
+6. Optional Windows UDP 4243 mirroring is independent of the embedded navigation demo.
 
-1. Android obtains real GPS fixes.
-2. Android joins the ESP32 access point using DHCP.
-3. Android sends the existing ASCII `LOC1` line to TCP port `4242`.
-4. ESP32 validates the line and sends `OK\n` to the Android client for a valid sample.
-5. ESP32 forwards a RideCast binary DATA frame over UART1 to STM32H7.
-6. ESP32 attempts to mirror the raw LOC1 sample to Windows by UDP broadcast on port `4243` (pending end-to-end verification).
-7. STM32H7 displays connection status and telemetry.
-8. Windows can render the location in its browser dashboard.
-
-Example LOC1 message:
+Example LOC1 (illustrative, not a live location):
 
 ```text
-LOC1,174373728,783665296,0,0,300,51
+LOC1,170000000,780000000,0,0,300,51
 ```
 
-Fields:
+| LOC1 field | Meaning |
+|---|---|
+| Latitude / longitude | Degrees × 10,000,000 |
+| Speed | cm/s |
+| Heading | Centidegrees |
+| Accuracy | cm |
+| Age | ms |
 
-| Field     | Meaning              |
-| --------- | -------------------- |
-| Latitude  | Degrees × 10,000,000 |
-| Longitude | Degrees × 10,000,000 |
-| Speed     | cm/s                 |
-| Heading   | centidegrees         |
-| Accuracy  | cm                   |
-| Age       | ms                   |
+| Interface | Current configuration |
+|---|---|
+| ESP AP | `Ridcast`, `192.168.4.1`, subnet `192.168.4.0/24` |
+| DHCP | Pool starts `192.168.4.10`, 8 leases (documented baseline) |
+| GPS / navigation | TCP `4242`, LOC1 / NAV1; UART NAV message ID `0x45` |
+| Optional desktop mirror | UDP `4243` |
+| Map transport | TCP `4244`, RCM1 / RCM2 |
+| Image | 480 × 272 JPEG, maximum 48 KiB |
+| Map integrity | CRC32, 112-byte chunks, 16-chunk ACK windows |
+| UART | 921600 baud, CRC16, heartbeat |
 
-### Network defaults in the current shared ESP demo
-
-| Setting                  | Value                 |
-| ------------------------ | --------------------- |
-| ESP access point address | `192.168.4.1`         |
-| Subnet                   | `192.168.4.0/24`      |
-| Android TCP receiver     | `192.168.4.1:4242`    |
-| Windows UDP mirror       | Broadcast port `4243` |
-| DHCP pool start          | `192.168.4.10`        |
-| DHCP leases              | 8                     |
-
-The Android phone and Windows PC should use DHCP on the ESP access point. Avoid assigning a static `169.254.x.x` address; that is an IPv4 link-local address and is not the expected RideCast AP lease.
+Use DHCP rather than an IPv4 link-local `169.254.x.x` address. The local AP does not itself supply internet access. Do not change the shared protocol without checking Android, ESP and H7 compatibility.
 
 ---
 
@@ -956,7 +951,7 @@ The Windows PC must be connected to the same ESP32 access point/subnet to receiv
 
 The current demo map uses Leaflet/OpenStreetMap tiles. Real street tiles require an internet connection. The ESP32 AP is a local network and does not automatically provide internet access. An offline schematic can still be used to validate marker movement and telemetry.
 
-The Windows dashboard is designed to be independent of STM32H7. STM32H7 remains the primary embedded display and future embedded map target.
+The Windows dashboard is designed to be independent of STM32H7. STM32H7 is now the working embedded map display for the stationary demo.
 
 **Current blocker:** the last reported UDP initialization logged `Enable broadcast failed errno=109` and disabled the mirror. Android GPS/TCP works, but do not mark the Windows mirror working until packets have been received.
 
@@ -966,7 +961,7 @@ To test raw UDP independently, stop the map receiver first, connect phone and PC
 python -u -c "import socket; s=socket.socket(socket.AF_INET,socket.SOCK_DGRAM); s.bind(('0.0.0.0',4243)); print('Listening on UDP 4243'); exec('while True:\n data,addr=s.recvfrom(4096)\n print(addr,data.decode())')"
 ```
 
-Start Android streaming and look for `LOC1` datagrams from `192.168.4.1`. Allow UDP 4243 through Windows Firewall on the intended trusted network only. A second Wi-Fi adapter can preserve internet access for map tiles. For the initial demo, keep map rendering on Windows, not embedded tile rendering on H7.
+Start Android streaming and look for `LOC1` datagrams from `192.168.4.1`. Allow UDP 4243 through Windows Firewall on the intended trusted network only. A second Wi-Fi adapter can preserve internet access for map tiles. This desktop path is historical/optional; it is not required for the current H7 navigation demo.
 
 ---
 
@@ -1165,23 +1160,23 @@ Use this sequence for a clean workstation.
 
 ---
 
-## 23. Android companion — v1.0 (Phases 1–5)
+## 23. Android companion — v1.3.3
 
-Project: [`android/RideCast-Android/`](android/RideCast-Android/README.md). Open this subdirectory in Android Studio, not the repository root. Kotlin/Jetpack Compose and Material 3 provide the dark dashboard with Home, Connection, Activity and Settings screens.
+Open [`android/RideCast-Android/`](android/RideCast-Android/) in Android Studio, not the repository root. The current companion uses Kotlin/Jetpack Compose, native Android GPS, OSM street-map tiles, HeiGIT search/directions, and User/Debug modes. The previous Google Maps SDK, Static Maps, Routes and Geocoding demo paths have been superseded.
 
-| Phase | Scope                                                                                 |
-| ----- | ------------------------------------------------------------------------------------- |
-| 1     | Dark UI, speedometer, navigation                                                      |
-| 2     | Fused GPS, LOC1 encoding, TCP and ACK                                                 |
-| 3     | Android system Wi-Fi association, network-bound TCP, automatic TCP reconnect          |
-| 4     | Live telemetry, ACK counters and diagnostic logs                                      |
-| 5     | Foreground location service, persistent notification and settings, stale-fix handling |
+The documented Android build baseline is AGP 9.4.0 / Gradle 9.6.0 with JDK 21 recommended. Use the committed Gradle wrapper and the actual `compileSdk` in the current project; these notes do not independently verify every dependency revision in v1.3.3.
 
-The current development conversation records a migration to AGP 9.4.0 and Gradle 9.6.0, with JDK 21 recommended. The developer reports a successful Android build. Check the committed Gradle files for exact versions; the original Android package documentation may still mention the older AGP 8.7.3 / Gradle 8.9 baseline. Keep the actual wrapper, AGP and Compose plugin versions aligned. Update the nested Android README to match the working checkout.
+### Local configuration
+
+Keep `android/RideCast-Android/local.properties` ignored by Git. Preserve the Android Studio-generated `sdk.dir` and add the free routing/search key:
+
+```properties
+ORS_API_KEY=YOUR_HEIGIT_KEY
+```
+
+No manual provider-key entry in the app, no paid Google fallback. A key packaged into an APK is not secret; do not distribute a keyed APK publicly.
 
 ### Build and install (Windows)
-
-From the repository root:
 
 ```powershell
 Push-Location .\android\RideCast-Android
@@ -1189,36 +1184,39 @@ Push-Location .\android\RideCast-Android
 .\gradlew.bat :app:assembleDebug
 .\gradlew.bat :app:testDebugUnitTest
 adb devices
-adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb install -r -t .\app\build\outputs\apk\debug\app-debug.apk
 Pop-Location
 ```
 
-Use the committed Gradle wrapper; if it is missing, regenerate it for the version specified by the project's wrapper properties. Android Studio SDK Platform 35 is the original project baseline; use the actual `compileSdk` in the current build file. If APK installation reports a signature mismatch, do not uninstall the existing app without considering its data.
+Use the project's wrapper. If it is missing, regenerate it for the pinned version. Resolve signature mismatches without unnecessarily uninstalling the existing app and losing its settings.
 
-### Run and validate
+### Run the stationary navigation demo
 
-1. Join `Ridcast` from Android Wi-Fi settings using DHCP. Keep the local connection when Android warns it has no internet.
-2. Open RideCast, allow precise location and notifications, and enable device location.
-3. Verify Settings points to `192.168.4.1:4242`, then start streaming while the app is visible.
-4. Check fresh GPS and `OK` ACKs in Activity. A phone-to-ESP ACK does not prove H7 or Windows received a mirror.
-5. Lock the screen, reconnect Wi-Fi, and test stopping through the notification. These lifecycle tests still need to be recorded on hardware.
+1. Power the ESP32 and H7; join `Ridcast` via Android Wi-Fi using DHCP. Keep mobile data enabled and retain the local Wi-Fi connection even if it has no internet.
+2. Allow precise location and required permissions. Enable device location and start GPS streaming.
+3. Confirm `192.168.4.1:4242` and fresh GPS / LOC1 ACKs.
+4. Search for a destination, preview a route and start navigation. Verify the map, blue route, next-turn instruction, remaining distance and ETA on phone and H7.
+5. Use Debug mode for diagnostics; User mode for the clean display. Stop navigation and streaming when finished.
 
-Android manages Wi-Fi association; automatic TCP reconnect does not guarantee automatic AP reassociation. The foreground location service is subject to OS/OEM power policies. GPS data uses plaintext local TCP; use a trusted AP.
+A GPS ACK does not prove H7 rendered a map. Check the map ACK and physical LCD. The moving-route, rerouting, arrival, stop/background and disconnect tests are tracked in [MILESTONE.md](MILESTONE.md).
 
-For UI-only development, create an Android Studio virtual device (Google Play system image), select it and press Run. Emulator Extended Controls → Location can supply simulated fixes. The included `tools/mock_esp_server.py` can test TCP without ESP; the Android Emulator host address is `10.0.2.2` if the app's Wi-Fi route selection permits it. Physical ESP Wi-Fi association still requires a real device.
-
-### Commit source and milestone APKs
-
-Commit source, Gradle scripts and wrapper, documentation and selected APKs. Exclude `.gradle/`, `.kotlin/`, `.idea/`, `**/build/`, `local.properties`, signing keys and secrets. In the Android `.gitignore`, ignore `*.apk` and `*.aab`, but allow `!releases/` and `!releases/*.apk`.
-
-From the Android project root after building:
+### Dual-network diagnostics
 
 ```powershell
-New-Item -ItemType Directory -Force releases
-Copy-Item app/build/outputs/apk/debug/app-debug.apk releases/RideCast-v1.0-debug.apk -Force
+adb logcat -s RideCastNet:D
 ```
 
-From repository root, stage the selected files and review `git status --short` before committing. Only keep milestone APKs; a debug-signed APK is for development/testing, not a production-signed release.
+`InternetNetwork.kt` selects validated internet or requests cellular (up to 12 seconds), binds HTTP requests to the selected network, and releases its request on completion, failure or cancellation. ESP sockets remain Wi-Fi-bound. No global process binding. If map/search/routing fails while GPS ACKs continue, inspect mobile-data availability and these logs before changing firmware.
+
+Android system Wi-Fi association is separate from automatic TCP reconnect. Foreground GPS is subject to OS/OEM power policies. Use a trusted AP; local TCP is plaintext.
+
+### API usage protection
+
+The current demo uses local monthly limits of 1,000 attempts each for destination search, routing (including reroutes), and network tile requests. Any service reaching 950 attempts blocks new online provider requests across all three. HTTP 429 also triggers lockout. Failed attempts and conditional tile revalidation count; cache hits do not. Counters persist across normal restarts and reset on the India-time calendar month. They are not authoritative provider billing/quota totals. Clearing app data may reset them. OSM is a separate best-effort service, not a HeiGIT quota. Preserve attribution and comply with provider usage terms.
+
+### Source and APK handling
+
+Commit sources, Gradle configuration and wrapper, and documentation. Exclude `local.properties`, signing keys, `.gradle/`, `.kotlin/`, `.idea/`, generated build directories and `.ridecast_backups/`. Only preserve sanitized milestone APKs when appropriate; never distribute an APK containing private API keys.
 
 ---
 
@@ -1241,40 +1239,26 @@ Run only one default-port debug server at a time. Connect VS Code through a matc
 
 ---
 
-## 25. Phase 6 — planned work
+## 25. Current navigation baseline and future direction
 
-See [`android/RideCast-Android/docs/PHASE_6_TODO.md`](android/RideCast-Android/docs/PHASE_6_TODO.md) for the detailed roadmap. Finish Windows UDP and standalone validation before expanding features.
+v1.3.3 supersedes the historical v1.1/v1.2 Google and schematic-map experiments. The phone handles street-map rendering, routing and navigation progress; ESP32 bridges traffic; H7 displays the map and guidance with LVGL. The Wi-Fi/GPS/UART contract is retained.
 
-- [ ] Versioned navigation protocol, keeping LOC1 compatible.
-- [ ] Android destination search, routing, turn-by-turn instructions and ETA.
-- [ ] ESP forwarding of navigation messages and STM32 dashboard rendering.
-- [ ] Evaluate full-screen embedded maps after the initial Windows-map demo.
-- [ ] BLE discovery, pairing and optional fallback connectivity.
-- [ ] Ride history, extended diagnostics and secure firmware-update design.
-
-Phase 6 is planned, not implemented.
+The next task is dynamic navigation verification, followed by BLE. The proposed future architecture assigns maps, route geometry and GPS to Wi-Fi; battery, notifications and control events to BLE; and forwards both to H7 through a common prioritized UART protocol manager. The phone, not H7, owns call and media audio routed directly to a paired helmet headset. Future UI: light-mode Maps, Calls, Music, Alerts and Home/Settings tabs. See [MILESTONE.md](MILESTONE.md) for the full version mapping.
 
 ---
 
 ## 26. Current verification status
 
-Developer-reported baseline after the UART and DHCP fixes:
+| Area | Status |
+|---|---|
+| ESP32-S3 / H7 UART heartbeat, AP, DHCP and GPS | Developer-reported working |
+| Android and H7 real street-map rendering | Developer-reported working |
+| Destination search, blue route, next-turn guidance, distance and ETA | Stationary demonstration confirmed by developer |
+| Dual-network internet / vehicle Wi-Fi | Working in reported v1.3.3 demo |
+| User / Debug mode | Shown in reported demo |
+| Moving-route, rerouting, arrival, background/recovery | Implemented where documented; dynamic device validation pending |
+| Windows UDP mirror | Unverified; historical broadcast errno=109 |
+| WROOM / Heltec hardware | Separate validation pending |
+| BLE / notifications / phone controls / iOS | Planned |
 
-| Area                                            | Status                                                       |
-| ----------------------------------------------- | ------------------------------------------------------------ |
-| ESP32-S3 build and flash                        | Working                                                      |
-| STM32H7 ↔ ESP32-S3 PING/PONG                    | Verified in serial logs                                      |
-| Wi-Fi AP and phone association                  | Working                                                      |
-| DHCP                                            | Reported fixed after increasing socket service stack to 8192 |
-| Android v1.0 build                              | Reported successful                                          |
-| Android TCP GPS / ACK                           | Reported working                                             |
-| Windows UDP mirror                              | Pending; last reported initialization failure errno=109      |
-| Standalone ESP + Android + Windows without H7   | Supported by design; full test pending                       |
-| H7 dashboard visual correctness                 | Separate work; not fully verified here                       |
-| Android background streaming and recovery tests | Pending recorded validation                                  |
-| WROOM and Heltec hardware validation            | Pending separate confirmation                                |
-| BLE and Phase 6 navigation                      | Planned                                                      |
-
-Other observed issues for follow-up: AP start/stop/start during boot, and 16 MB physical flash reported with an 8 MB image header. Neither is established as a current blocker. Verify actual board and flash configuration before changing them.
-
-This README records the developer's reported milestone and supplied source/build-helper behavior. It does not claim that every target, feature or clean workstation has passed hardware validation. Record the exact Zephyr revision, SDK, board, firmware build and Android APK version for each test.
+Host-side protocol, quota and networking mock tests are reported in the milestone history. The documentation update does not independently rebuild or test the current Android and Zephyr targets. Record exact Git commit, board, SDK, build logs and APK version before tagging a release.

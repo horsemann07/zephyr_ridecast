@@ -9,6 +9,7 @@
 #include <string.h>
 
 #define RC_DEMO_LINE_MAX 96U
+#define RC_LOC1_MAX_AGE_MS 3000U
 
 /*
  * LOC1,<lat_e7>,<lon_e7>,<speed_cm_s>,<heading_cdeg>,<accuracy_cm>,<age_ms>
@@ -20,7 +21,7 @@ static inline bool rc_demo_location_valid(const uint8_t *data, uint16_t length)
         -900000000LL, -1800000000LL, 0LL, 0LL, 0LL, 0LL
     };
     static const long long high[6] = {
-        900000000LL, 1800000000LL, 10000LL, 35999LL, 100000LL, 3000LL
+        900000000LL, 1800000000LL, 10000LL, 35999LL, 100000LL, RC_LOC1_MAX_AGE_MS
     };
 
     char line[RC_DEMO_LINE_MAX + 1U];
@@ -51,7 +52,10 @@ static inline bool rc_demo_location_valid(const uint8_t *data, uint16_t length)
         char *end = NULL;
         long long value;
 
-        if(*cursor == '\0' || *cursor == ' ' || *cursor == '\t')
+        /* strtoll accepts leading whitespace, including CR/LF. LOC1 does not. */
+        const char *digits = cursor;
+        if(*digits == '+' || *digits == '-') ++digits;
+        if(*digits < '0' || *digits > '9')
         {
             return false;
         }

@@ -16,11 +16,15 @@
 
 #include "rc_protocol.h"
 #include "dashboard.h"
+#include "host_nav.h"
 #include "host_uart.h"
+#include "host_map.h"
 
 #define HOST_UART_NODE       DT_ALIAS(ridecast_uart)
 #define HOST_RX_RING_SIZE    8192U
 #define HOST_PING_PERIOD_MS  2000U
+/* All current ESP data/status frames use its 124-byte TX limit. */
+#define HOST_RX_PAYLOAD_LIMIT 124U
 
 #if !DT_NODE_EXISTS(HOST_UART_NODE)
 #error "app.overlay must define ridecast-uart alias"
@@ -35,6 +39,7 @@ static atomic_t host_rx_dropped;
 
 static uint8_t host_frame_bytes[RC_FRAME_MAX_LEN];
 static size_t host_frame_used;
+static int64_t host_partial_ms;
 
 static uint16_t host_tx_seq;
 
@@ -159,8 +164,17 @@ static void host_uart_send_command(uint8_t message_id)
 /* Receive and reconstruct protocol frames                   */
 /* --------------------------------------------------------- */
 
+void host_uart_map_ack(uint16_t sequence)
+{
+    uint8_t bytes[RC_FRAME_MIN_LEN];
+    uint16_t n=rc_encode_simple(bytes,sizeof(bytes),eRcTypeCmd,RC_FLAG_NONE,
+                               eRcMsgMapAck,RC_TRANSPORT_COMMON,sequence);
+    for(uint16_t i=0;i<n;i++) uart_poll_out(host_uart,bytes[i]);
+}
+
 static void host_uart_receive_byte(uint8_t byte)
 {
+    host_partial_ms=k_uptime_get();
     if (host_frame_used >= sizeof(host_frame_bytes)) {
         host_frame_used = 0U;
     }
@@ -188,7 +202,7 @@ static void host_uart_receive_byte(uint8_t byte)
         uint16_t frame_len =
             rc_get_frame_length(payload_len);
 
-        if (frame_len == 0U ||
+        if (payload_len > HOST_RX_PAYLOAD_LIMIT || frame_len == 0U ||
             frame_len > sizeof(host_frame_bytes)) {
 
             memmove(
@@ -212,8 +226,9 @@ static void host_uart_receive_byte(uint8_t byte)
 
             host_handle_frame(&frame);
 
-            host_frame_used = 0U;
-            return;
+            host_frame_used -= frame_len;
+            if(host_frame_used) memmove(host_frame_bytes,host_frame_bytes+frame_len,host_frame_used);
+            continue;
         }
 
         memmove(
@@ -230,7 +245,9 @@ static void host_uart_receive_byte(uint8_t byte)
 
 static void host_handle_frame(const rc_frame_t *frame)
 {
+    if(host_map_receive(frame)) return;
     /* Dashboard owns GPS and connection-state interpretation. */
+    if (host_nav_receive(frame)) return;
     dashboard_receive(frame);
 
     /* ESP32 heartbeat response */
@@ -276,9 +293,12 @@ void host_uart_process(void)
 
         /* Discard incomplete frame after byte loss. */
         host_frame_used = 0U;
+        host_map_abort();
 
         last_dropped = dropped;
     }
+
+    if(host_frame_used && k_uptime_get()-host_partial_ms>100) host_frame_used=0;
 
     /* Process all available bytes outside the ISR. */
     while (ring_buf_get(&host_rx_ring, &byte, 1U) == 1U) {

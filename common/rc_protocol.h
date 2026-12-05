@@ -282,6 +282,10 @@ typedef enum
      * --------------------------------------------------------------------- */
 
     eRcMsgSendData = 0x40U,
+    eRcMsgMapBegin = 0x41U,
+    eRcMsgMapChunk = 0x42U,
+    eRcMsgMapEnd   = 0x43U,
+    eRcMsgMapAck   = 0x44U, /* empty command; sequence echoes accepted frame */
 
 
     /* ---------------------------------------------------------------------

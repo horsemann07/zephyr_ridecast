@@ -1,4 +1,4 @@
-/* RideCast ESP32-S3 DevKitC: UART1 to STM32H7; native USB Serial/JTAG console. */
+/* RideCast ESP32-S3 DevKitC: UART1 to STM32H7; UART0 debug console, native USB JTAG retained. */
 #include <zephyr/dt-bindings/pinctrl/esp32s3-pinctrl.h>
 
 / {

@@ -9,8 +9,16 @@ target_include_directories(app PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/../common
 )
 
+
+# Expose LVGL internal TJpgDec decoder headers
+target_include_directories(app PRIVATE
+    ${ZEPHYR_LVGL_MODULE_DIR}
+)
+
 target_sources(app PRIVATE
     src/main.c
     src/host_uart.c
+    src/host_nav.c
+    src/host_map.c
     src/dashboard.c
 )

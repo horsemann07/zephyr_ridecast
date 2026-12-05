@@ -9,7 +9,7 @@
 
 int rc_esp_tcp_init(void);
 
-/* Non-blocking; call frequently from the main loop. */
+/* Call frequently from the main loop. ACK retries are bounded to 500 ms. */
 void rc_esp_tcp_service(void);
 
 void rc_esp_tcp_set_enabled(bool enabled);

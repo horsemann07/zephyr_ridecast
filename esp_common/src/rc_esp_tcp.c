@@ -17,11 +17,14 @@
 
 #include "rc_protocol.h"
 #include "rc_demo_location.h"
+#include "rc_nav_protocol.h"
 #include "rc_esp_config.h"
 #include "rc_esp_uart.h"
 #include "rc_esp_wifi.h"
 #include "rc_esp_udp.h"
 #include "rc_esp_tcp.h"
+
+#define GPS_ACK_TIMEOUT_MS 500
 
 static int server_fd = -1;
 static int client_fd = -1;
@@ -43,10 +46,13 @@ static bool have_latest_location;
 static bool tcp_send_all(int fd, const char *data, size_t length)
 {
     size_t sent = 0U;
+    const int64_t deadline = k_uptime_get() + GPS_ACK_TIMEOUT_MS;
 
-    while (sent < length) {
-        int rc = zsock_send(fd, data + sent, length - sent, 0);
-        if (rc < 0 && errno == EINTR) {
+    /* Never let a stalled Android peer block the main service indefinitely. */
+    while (sent < length && k_uptime_get() < deadline) {
+        int rc = zsock_send(fd, data + sent, length - sent, ZSOCK_MSG_DONTWAIT);
+        if (rc < 0 && (errno == EINTR || errno == EAGAIN || errno == EWOULDBLOCK)) {
+            k_msleep(5);
             continue;
         }
         if (rc <= 0) {
@@ -55,7 +61,7 @@ static bool tcp_send_all(int fd, const char *data, size_t length)
         sent += (size_t)rc;
     }
 
-    return true;
+    return sent == length;
 }
 
 static void reset_line_state(void)
@@ -177,7 +183,8 @@ void rc_esp_tcp_report_status(void)
         if (age_field != NULL) {
             unsigned long age = strtoul(age_field + 1, NULL, 10);
             uint64_t total_age = (uint64_t)age + (uint64_t)elapsed;
-            if (total_age <= 3000U) {
+            if (total_age <= RC_LOC1_MAX_AGE_MS &&
+                total_age <= CONFIG_RC_ESP_GPS_STALE_MS) {
                 char replay[RC_DEMO_LINE_MAX + 1U];
                 int n = snprintf(replay, sizeof(replay), "%.*s,%u",
                                  (int)(age_field - latest_location),
@@ -235,6 +242,22 @@ static void process_complete_line(int64_t now)
         --line_used;
     }
 
+    struct rc_nav nav;
+    if (!line_overflow && line_used >= 5U && memcmp(line_buffer, "NAV1,", 5U) == 0) {
+        bool valid_nav = rc_nav_parse((const uint8_t *)line_buffer, line_used, &nav);
+        const char *nav_reply = valid_nav ? "OK\n" : "ERR nav\n";
+        if (!tcp_send_all(client_fd, nav_reply, strlen(nav_reply))) {
+            close_client("NAV TCP ACK failed");
+            return;
+        }
+        if (valid_nav) {
+            (void)rc_esp_uart_send_binary(eRcTypeData, RC_NAV_MSG, RC_TRANSPORT_WIFI,
+                (const uint8_t *)line_buffer, (uint16_t)line_used, NULL);
+        }
+        reset_line_state();
+        return;
+    }
+
     bool valid = !line_overflow &&
                  rc_demo_location_valid((const uint8_t *)line_buffer,
                                          (uint16_t)line_used);
@@ -278,7 +301,7 @@ static void receive_client_data(void)
     int received = zsock_recv(client_fd, chunk,
                               sizeof(chunk), ZSOCK_MSG_DONTWAIT);
 
-    if (received < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) {
+    if (received < 0 && (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR)) {
         return;
     }
 
@@ -332,24 +355,34 @@ void rc_esp_tcp_service(void)
     };
 
     int poll_rc = zsock_poll(&pfd, 1, 0);
-    if (poll_rc <= 0) {
+    if (poll_rc < 0 && errno == EINTR) {
+        return;
+    }
+    if (poll_rc == 0) {
         return;
     }
 
-    if ((pfd.revents & (ZSOCK_POLLERR | ZSOCK_POLLHUP | ZSOCK_POLLNVAL)) != 0) {
+    /* POLLIN and HUP can arrive together. Consume the final LOC1 bytes
+     * before closing the peer, so a half-close does not drop a valid fix. */
+    if (poll_rc > 0 && client_fd >= 0 &&
+        (pfd.revents & ZSOCK_POLLIN) != 0 &&
+        (pfd.revents & ZSOCK_POLLNVAL) == 0) {
+        receive_client_data();
+        return;
+    }
+    if (poll_rc < 0 ||
+        (pfd.revents & (ZSOCK_POLLERR | ZSOCK_POLLHUP | ZSOCK_POLLNVAL)) != 0) {
         if (client_fd >= 0) {
             close_client("TCP socket error");
+        } else {
+            /* A broken listener otherwise stays permanently in the poll loop. */
+            zsock_close(server_fd);
+            server_fd = -1;
+            next_server_retry_ms = now + CONFIG_RC_ESP_DHCP_RETRY_MS;
         }
         return;
     }
-
-    if ((pfd.revents & ZSOCK_POLLIN) == 0) {
-        return;
-    }
-
-    if (client_fd < 0) {
+    if (client_fd < 0 && (pfd.revents & ZSOCK_POLLIN) != 0) {
         accept_client();
-    } else {
-        receive_client_data();
     }
 }

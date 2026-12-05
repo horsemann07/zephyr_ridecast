@@ -14,58 +14,82 @@
 
 #include "dashboard.h"
 #include "host_uart.h"
+#include <zephyr/logging/log.h>
 
-#define HOST_DISPLAY_NODE DT_CHOSEN(zephyr_display)
+LOG_MODULE_REGISTER(host_main, LOG_LEVEL_DBG);
 
-#define HOST_UI_PERIOD_MS 100U
+#define HOST_DISPLAY_NODE  DT_CHOSEN(zephyr_display)
+
+#define HOST_UI_PERIOD_MS  100U
 #define HOST_LOOP_DELAY_MS 10U
 
 #if !DT_NODE_EXISTS(HOST_DISPLAY_NODE)
-#error "Board must define zephyr,display"
+    #error "Board must define zephyr,display"
 #endif
 
-static const struct device *const host_display =
-    DEVICE_DT_GET(HOST_DISPLAY_NODE);
+static const struct device* const host_display = DEVICE_DT_GET(HOST_DISPLAY_NODE);
 
 
 int main(void)
 {
-    /* Initialize display */
-    if (!device_is_ready(host_display)) {
-        printk("RideCast: Display not ready\n");
+    LOG_INF("RideCast H7 boot started");
+
+    if(!device_is_ready(host_display))
+    {
+        LOG_ERR("Display device not ready");
         return 0;
     }
 
-    /* Initialize dashboard */
-    lvgl_lock();
-    dashboard_init();
-    lvgl_unlock();
+    LOG_INF("Display device ready");
 
-    display_blanking_off(host_display);
-
-    /* Initialize UART communication */
-    int rc = host_uart_init();
-
-    if (rc != 0) {
-        printk("RideCast: UART unavailable: %d\n", rc);
+    if(lv_display_get_default() == NULL)
+    {
+        LOG_ERR("LVGL display initialization failed");
+        return 0;
     }
 
-    printk("RideCast STM32H7 application started\n");
+    LOG_INF("LVGL display ready");
 
-    uint32_t last_ui =
-        k_uptime_get_32() - HOST_UI_PERIOD_MS;
+    lvgl_lock();
 
-    while (true) {
+    LOG_INF("Initializing dashboard");
+    dashboard_init();
+    LOG_INF("Dashboard initialized");
 
+    lvgl_unlock();
+
+    int rc = display_blanking_off(host_display);
+
+    if(rc != 0)
+    {
+        LOG_ERR("Display blanking off failed: %d", rc);
+    }
+    else
+    {
+        LOG_INF("LCD enabled");
+    }
+
+    rc = host_uart_init();
+
+    if(rc != 0)
+    {
+        LOG_ERR("UART unavailable: %d", rc);
+    }
+
+    LOG_INF("RideCast H7 application started");
+
+    uint32_t last_ui = k_uptime_get_32() - HOST_UI_PERIOD_MS;
+
+    while(true)
+    {
         /* UART processing: every 10 ms */
         host_uart_process();
 
         uint32_t now = k_uptime_get_32();
 
         /* Dashboard update: every 100 ms */
-        if ((uint32_t)(now - last_ui) >=
-                HOST_UI_PERIOD_MS) {
-
+        if((uint32_t)(now - last_ui) >= HOST_UI_PERIOD_MS)
+        {
             lvgl_lock();
 
             dashboard_tick();

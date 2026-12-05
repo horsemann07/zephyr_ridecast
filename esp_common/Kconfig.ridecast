@@ -36,7 +36,7 @@ config RC_ESP_CLIENT_TIMEOUT_MS
 config RC_ESP_GPS_STALE_MS
     int "Maximum age for replaying last GPS fix (ms)"
     range 1000 60000
-    default 5000
+    default 3000
 
 config RC_ESP_DHCP_SCAN_PERIOD_MS
     int "DHCP lease scan period (ms)"

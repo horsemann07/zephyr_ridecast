@@ -26,5 +26,5 @@ The implementation deliberately reuses existing IDs for:
 No new wire format is introduced. The H7 must decode the same frame format and
 recognize the six Wi-Fi event IDs above.
 
-`rc_protocol.h/.c` and `rc_demo_location.h/.c` remain in the repository's
-existing `common/` directory and are not copied into this package.
+The supplied `common/` contains header-only helpers. The existing map IDs
+0x41–0x44 and RCM1/RCM2 formats are documented in [FINAL_INTEGRATION.md](FINAL_INTEGRATION.md).
