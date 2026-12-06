@@ -5,8 +5,8 @@
 #include <lvgl.h>
 #include <lvgl_private.h>
 #include "rc_protocol.h"
-/* 436x218 content panel: preserve the entire 480x272 JPEG at 384x218. */
-#define HOST_MAP_X 26
+/* 424x218 content panel: preserve the entire 480x272 JPEG at 384x218. */
+#define HOST_MAP_X 20
 #define HOST_MAP_Y 0
 #define HOST_MAP_W 384U
 #define HOST_MAP_H 218U

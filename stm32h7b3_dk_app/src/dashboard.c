@@ -26,7 +26,7 @@
 #define LOG_MAX            6U
 #define LOG_LEN            48U
 
-#define C_BG               0xF8F6EF
+#define C_BG               0xF3F5F7
 #define C_MAP              0xEEEFE9
 #define C_PANEL            0xFFFFFF
 #define C_BORDER           0xD5D9D8
@@ -36,8 +36,10 @@
 #define C_AMBER            0xA85E0B
 #define C_RED              0xBD302F
 #define C_GREY             0x8793A1
-#define C_ORANGE           0xDD681E
-#define C_ACTIVE           0xFBE1AC
+#define C_ORANGE           0xF47720
+#define C_ACTIVE           0x173B64
+#define C_NAVY             0x102E50
+#define C_SOFT             0xE3E8EF
 
 /* These Wi-Fi event IDs must exist in rc_protocol.h. */
 enum link_state
@@ -78,10 +80,7 @@ static struct indicator gps_ind, wifi_ind, ble_ind, uart_ind;
 
 static lv_obj_t *speed_label, *heading_label, *accuracy_label, *coords_label;
 static lv_obj_t *map_hint, *vehicle_arrow, *bearing_arrow;
-static lv_obj_t *map_page, *log_page, *map_tab, *log_tab, *map_status_label, *log_body;
-static bool log_selected;
-static lv_obj_t *rail;
-static bool last_debug;
+static lv_obj_t *map_page, *map_footer, *rail, *log_body;
 static lv_obj_t *popup, *popup_title, *popup_text;
 
 static lv_point_precise_t arrow_points[5];
@@ -258,7 +257,8 @@ static void popup_refresh(void)
 
 static void show_popup(enum popup_kind kind)
 {
-    if (!host_nav_debug()) return;
+    if(!host_nav_debug())
+        return;
     current_popup = kind;
     popup_visible = true;
     switch(kind)
@@ -360,9 +360,9 @@ static void indicator_init(struct indicator* i,
     lv_obj_set_pos(i->button, x, 0);
     lv_obj_set_size(i->button, STATUS_BUTTON_W, TOP_H - 2);
     lv_obj_set_style_bg_opa(i->button, LV_OPA_TRANSP, 0);
-    lv_obj_set_clickable(i->button, true);
+    lv_obj_set_clickable(i->button, false);
     lv_obj_set_scrollable(i->button, false);
-    lv_obj_add_event_cb(i->button, status_clicked, LV_EVENT_CLICKED, (void*)context);
+    (void)context; /* Details are opened from Settings in Debug mode. */
 
     i->state        = initial;
     i->drawn_color  = state_color(initial);
@@ -403,22 +403,22 @@ static void indicator_tick(struct indicator* i)
 /* Heading indicator is a compass bearing, not a route instruction. */
 static void arrow_tick(void)
 {
-    static const int16_t shape[5][2] = {
-        {0,-10}, {-7,8}, {0,4}, {7,8}, {0,-10}
-    };
-    int32_t deg = drawn_heading / 100;
+    static const int16_t shape[5][2] = { { 0, -10 }, { -7, 8 }, { 0, 4 }, { 7, 8 }, { 0, -10 } };
+    int32_t deg             = drawn_heading / 100;
     static int32_t last_deg = -1;
-    if(deg == last_deg) return;
-    last_deg = deg;
+    if(deg == last_deg)
+        return;
+    last_deg     = deg;
     int32_t sinv = lv_trigo_sin(deg);
     int32_t cosv = lv_trigo_sin((deg + 90) % 360);
-    for(unsigned i = 0; i < 5U; ++i) {
-        int32_t x = (shape[i][0] * cosv - shape[i][1] * sinv) / 32768;
-        int32_t y = (shape[i][0] * sinv + shape[i][1] * cosv) / 32768;
+    for(unsigned i = 0; i < 5U; ++i)
+    {
+        int32_t x           = (shape[i][0] * cosv - shape[i][1] * sinv) / 32768;
+        int32_t y           = (shape[i][0] * sinv + shape[i][1] * cosv) / 32768;
         bearing_points[i].x = 13 + x;
         bearing_points[i].y = 13 + y;
-        arrow_points[i].x = 13 + x;
-        arrow_points[i].y = 13 + y;
+        arrow_points[i].x   = 13 + x;
+        arrow_points[i].y   = 13 + y;
     }
     lv_line_set_points(bearing_arrow, bearing_points, 5U);
     lv_line_set_points(vehicle_arrow, arrow_points, 5U);
@@ -426,51 +426,27 @@ static void arrow_tick(void)
     lv_obj_invalidate(vehicle_arrow);
 }
 
-static void tab_select(bool log)
+static void update_label(lv_obj_t* label, const char* value)
 {
-    if(log && !host_nav_debug()) return;
-    log_selected = log;
-    lv_obj_set_hidden(map_page, log);
-    lv_obj_set_hidden(log_page, !log);
-    lv_obj_set_style_bg_color(map_tab, lv_color_hex(log ? C_PANEL : C_ACTIVE), 0);
-    lv_obj_set_style_bg_color(log_tab, lv_color_hex(log ? C_ACTIVE : C_PANEL), 0);
-    popup_visible = false;
-    lv_obj_set_hidden(popup, true);
-}
-
-static void tab_clicked(lv_event_t *e)
-{
-    if(lv_event_get_code(e) == LV_EVENT_CLICKED)
-        tab_select(lv_event_get_user_data(e) != NULL);
-}
-
-static lv_obj_t *tab_create(lv_obj_t *parent, int y, const char *caption, bool log)
-{
-    lv_obj_t *b = panel(parent, 3, y, 38, 38, C_PANEL, 5);
-    lv_obj_set_clickable(b, true);
-    lv_obj_add_event_cb(b, tab_clicked, LV_EVENT_CLICKED, log ? (void *)1 : NULL);
-    lv_obj_t *l = text_label(b, 0, 0, 38, 16, caption, C_TEXT, &lv_font_montserrat_12);
-    lv_obj_set_style_text_align(l, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_center(l);
-    return b;
-}
-
-static void update_label(lv_obj_t *label, const char *value)
-{
-    if(strcmp(lv_label_get_text(label), value) != 0) lv_label_set_text(label, value);
+    if(strcmp(lv_label_get_text(label), value) != 0)
+        lv_label_set_text(label, value);
 }
 
 static void log_refresh(void)
 {
+    if(!log_body)
+        return;
     char body[530];
-    int n = snprintf(body, sizeof(body),
-        "Wi-Fi: %.32s   IP: %.15s\n%s\nTCP: %s   UART: %s\nMap: %s   Frames: %u\n\nRecent events (newest first):",
-        ssid, client_ip, wifi_stage, tcp_connected ? "Connected" : "Disconnected",
-        uart_ind.state == LINK_UP ? "Online" : "Waiting", host_map_status(), host_map_count());
-    size_t used = n > 0 && (size_t)n < sizeof(body) ? (size_t)n : sizeof(body)-1;
-    for(unsigned i = 0; i < log_count && used < sizeof(body)-1; ++i) {
+    int n = snprintf(body, sizeof(body), "Wi-Fi: %.32s   IP: %.15s\n%s\nTCP: %s   UART: %s\nMap: %s   Frames: %u\n\nRecent events (newest first):",
+                     ssid, client_ip, wifi_stage, tcp_connected ? "Connected" : "Disconnected",
+                     uart_ind.state == LINK_UP ? "Online" : "Waiting",
+                     host_map_status(), host_map_count());
+    size_t used = n > 0 && (size_t)n < sizeof(body) ? (size_t)n : sizeof(body) - 1;
+    for(unsigned i = 0; i < log_count && used < sizeof(body) - 1; ++i)
+    {
         n = snprintf(body + used, sizeof(body) - used, "\n%s", logs[i]);
-        if(n < 0 || (size_t)n >= sizeof(body)-used) break;
+        if(n < 0 || (size_t)n >= sizeof(body) - used)
+            break;
         used += (size_t)n;
     }
     update_label(log_body, body);
@@ -488,90 +464,7 @@ static void format_coord(char* out, size_t n, int32_t e7)
     snprintf(out, n, "%s%" PRId64 ".%07" PRId64, sign, v / 10000000, v % 10000000);
 }
 
-void dashboard_init(void)
-{
-    lv_obj_t *screen = lv_screen_active();
-    lv_obj_set_style_bg_color(screen, lv_color_hex(C_BG), 0);
-    lv_obj_set_style_bg_opa(screen, LV_OPA_COVER, 0);
-    lv_obj_set_style_text_font(screen, &lv_font_montserrat_12, 0);
-    lv_obj_set_style_pad_all(screen, 0, 0);
-    lv_obj_set_scrollable(screen, false);
-
-    /* 24px notification bar, 218px map/log content, 30px telemetry. */
-    map_page = panel(screen, 44, TOP_H, W-44, H-TOP_H-BOTTOM_H, C_MAP, 0);
-    host_map_init(map_page);
-    map_hint = text_label(map_page, 16, 75, 404, 50,
-        "Waiting for phone map\nChoose route in RideCast app", C_MUTED, &lv_font_montserrat_16);
-    lv_obj_set_style_text_align(map_hint, LV_TEXT_ALIGN_CENTER, 0);
-
-    /* RCM1 snapshots already contain their marker. RCM2 alone supports a local
-     * projected marker. Never draw a schematic road or fabricated route. */
-    vehicle_arrow = lv_line_create(map_page);
-    lv_obj_set_pos(vehicle_arrow, 0, 0);
-    lv_obj_set_size(vehicle_arrow, 26, 26);
-    lv_obj_set_style_line_width(vehicle_arrow, 3, 0);
-    lv_obj_set_style_line_color(vehicle_arrow, lv_color_hex(0x1765D6), 0);
-    lv_obj_set_style_line_rounded(vehicle_arrow, true, 0);
-    lv_obj_set_clickable(vehicle_arrow, false);
-    lv_obj_set_hidden(vehicle_arrow, true);
-
-    log_page = panel(screen, 44, TOP_H, W-44, H-TOP_H-BOTTOM_H, C_PANEL, 0);
-    log_body = text_label(log_page, 8, 5, 420, 208, "Waiting for status...", C_TEXT, &lv_font_montserrat_12);
-    lv_label_set_long_mode(log_body, LV_LABEL_LONG_WRAP);
-    lv_obj_set_hidden(log_page, true);
-    rail = panel(screen, 0, TOP_H, 44, H-TOP_H-BOTTOM_H, C_BG, 0);
-    map_tab = tab_create(rail, 5, "MAP", false);
-    log_tab = tab_create(rail, 48, "LOG", true);
-
-    lv_obj_t *top = panel(screen, 0, 0, W, TOP_H, C_PANEL, 0);
-    text_label(top, 7, 3, 105, 20, "RideCast", C_ORANGE, &lv_font_montserrat_16);
-    map_status_label = text_label(top, 228, 5, 106, 16, "Waiting for map", C_MUTED, &lv_font_montserrat_12);
-    lv_label_set_long_mode(map_status_label, LV_LABEL_LONG_CLIP);
-    host_nav_init(map_page, top);
-    indicator_init(&gps_ind, top, 338, gps_icon, ARRAY_SIZE(gps_icon), LINK_WAIT, &ctx_gps);
-    indicator_init(&wifi_ind, top, 372, wifi_icon, ARRAY_SIZE(wifi_icon), LINK_WAIT, &ctx_wifi);
-    indicator_init(&ble_ind, top, 406, ble_icon, ARRAY_SIZE(ble_icon), LINK_DISABLED, &ctx_ble);
-    indicator_init(&uart_ind, top, 440, uart_icon, ARRAY_SIZE(uart_icon), LINK_WAIT, &ctx_uart);
-
-    lv_obj_t *bottom = panel(screen, 0, H-BOTTOM_H, W, BOTTOM_H, C_PANEL, 0);
-    panel(bottom, 0, 0, W, 1, C_BORDER, 0);
-    panel(bottom, 112, 4, 1, 22, C_BORDER, 0);
-    panel(bottom, 172, 4, 1, 22, C_BORDER, 0);
-    panel(bottom, 382, 4, 1, 22, C_BORDER, 0);
-    speed_label = text_label(bottom, 4, 5, 104, 22, "-- km/h", C_TEXT, &lv_font_montserrat_16);
-    lv_obj_set_style_text_align(speed_label, LV_TEXT_ALIGN_CENTER, 0);
-    heading_label = text_label(bottom, 114, 6, 56, 18, "--", C_MUTED, &lv_font_montserrat_12);
-    lv_obj_set_style_text_align(heading_label, LV_TEXT_ALIGN_CENTER, 0);
-    bearing_arrow = lv_line_create(bottom);
-    lv_obj_set_pos(bearing_arrow, 129, 2);
-    lv_obj_set_size(bearing_arrow, 26, 26);
-    lv_obj_set_style_line_width(bearing_arrow, 3, 0);
-    lv_obj_set_style_line_color(bearing_arrow, lv_color_hex(0x1765D6), 0);
-    lv_obj_set_style_line_rounded(bearing_arrow, true, 0);
-    lv_obj_set_clickable(bearing_arrow, false);
-    lv_obj_set_hidden(bearing_arrow, true);
-    coords_label = text_label(bottom, 181, 1, 198, 29, "LAT --\nLON --", C_TEXT, &lv_font_montserrat_12);
-    accuracy_label = text_label(bottom, 387, 6, 90, 18, "~ -- m", C_MUTED, &lv_font_montserrat_12);
-    lv_obj_set_style_text_align(accuracy_label, LV_TEXT_ALIGN_CENTER, 0);
-
-    /* Existing touch status details, now in light colors. */
-    popup = panel(screen, 84, 40, 312, 188, C_PANEL, 7);
-    lv_obj_set_style_border_width(popup, 1, 0);
-    lv_obj_set_style_border_color(popup, lv_color_hex(C_BORDER), 0);
-    popup_title = text_label(popup, 12, 7, 250, 20, "STATUS", C_TEXT, &lv_font_montserrat_14);
-    lv_obj_t *close = panel(popup, 278, 4, 28, 26, C_ACTIVE, 4);
-    lv_obj_set_clickable(close, true);
-    lv_obj_add_event_cb(close, popup_close, LV_EVENT_CLICKED, NULL);
-    lv_obj_t *close_text = text_label(close, 0, 0, 28, 18, "X", C_TEXT, &lv_font_montserrat_14);
-    lv_obj_set_style_text_align(close_text, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_center(close_text);
-    popup_text = text_label(popup, 12, 32, 288, 150, "Waiting for status...", C_TEXT, &lv_font_montserrat_12);
-    lv_label_set_long_mode(popup_text, LV_LABEL_LONG_WRAP);
-    tab_select(false);
-    lv_obj_set_hidden(rail, true);
-    lv_obj_set_x(map_page,22);
-    dashboard_tick();
-}
+#include "dashboard_ui.inc"
 
 /* ------------------------------------------------------------------------- */
 /* Newest-first event log */
@@ -795,14 +688,14 @@ void dashboard_receive(const rc_frame_t* frame)
         if(sscanf(message, "LOC1,%" SCNd32 ",%" SCNd32 ",%" SCNu32 ",%" SCNu32 ",%" SCNu32 ",%" SCNu32,
                   &lat, &lon, &speed, &heading, &accuracy, &age) == 6)
         {
-            latitude_e7   = lat;
-            longitude_e7  = lon;
-            speed_cm_s    = speed;
-            heading_cdeg  = heading;
-            accuracy_cm   = accuracy;
-            source_age_ms = age;
-            last_fix      = last_rx;
-            have_fix      = true;
+            latitude_e7    = lat;
+            longitude_e7   = lon;
+            speed_cm_s     = speed;
+            heading_cdeg   = heading;
+            accuracy_cm    = accuracy;
+            source_age_ms  = age;
+            last_fix       = last_rx;
+            have_fix       = true;
             wifi_ind.state = LINK_UP;
             set_wifi_stage("GPS data received");
         }
@@ -813,14 +706,12 @@ void dashboard_receive(const rc_frame_t* frame)
 /* Periodic LVGL update */
 void dashboard_tick(void)
 {
-    bool debug=host_nav_debug();
-    if(debug!=last_debug) {
-        last_debug=debug;
-        if(!debug) tab_select(false);
-        lv_obj_set_hidden(rail,!debug);
-        lv_obj_set_x(map_page,debug ? 44 : 22);
+    bool debug = host_nav_debug();
+    if(popup_visible && !debug)
+    {
+        popup_visible = false;
+        lv_obj_set_hidden(popup, true);
     }
-    if (popup_visible && !debug) { popup_visible = false; lv_obj_set_hidden(popup, true); }
     int64_t now  = k_uptime_get();
     bool uart_ok = (now - last_rx) < UART_TIMEOUT_MS;
     bool gps_ok = have_fix && uart_ok && ((now - last_fix + source_age_ms) < GPS_STALE_MS);
@@ -841,21 +732,26 @@ void dashboard_tick(void)
     indicator_tick(&uart_ind);
 
     char buf[64];
-    if(gps_ok) {
+    if(gps_ok)
+    {
         uint32_t speed_tenths = (uint32_t)(((uint64_t)speed_cm_s * 36U + 50U) / 100U);
         char lat[24], lon[24];
-        snprintf(buf, sizeof(buf), "%" PRIu32 ".%" PRIu32 " km/h", speed_tenths/10U, speed_tenths%10U);
+        snprintf(buf, sizeof(buf), "%" PRIu32 ".%" PRIu32 " km/h",
+                 speed_tenths / 10U, speed_tenths % 10U);
         update_label(speed_label, buf);
         format_coord(lat, sizeof(lat), latitude_e7);
         format_coord(lon, sizeof(lon), longitude_e7);
         snprintf(buf, sizeof(buf), "LAT %s\nLON %s", lat, lon);
         update_label(coords_label, buf);
-        snprintf(buf, sizeof(buf), "~ %" PRIu32 ".%01" PRIu32 " m", accuracy_cm/100U, (accuracy_cm%100U)/10U);
+        snprintf(buf, sizeof(buf), "~ %" PRIu32 ".%01" PRIu32 " m",
+                 accuracy_cm / 100U, (accuracy_cm % 100U) / 10U);
         update_label(accuracy_label, buf);
         lv_obj_set_style_text_color(accuracy_label, lv_color_hex(C_GREEN), 0);
         drawn_heading = (int32_t)heading_cdeg;
         arrow_tick();
-    } else {
+    }
+    else
+    {
         update_label(speed_label, "-- km/h");
         update_label(coords_label, "LAT --\nLON --");
         update_label(accuracy_label, have_fix ? "GPS stale" : "GPS wait");
@@ -867,18 +763,19 @@ void dashboard_tick(void)
     host_map_tick();
     const bool image_visible = host_map_visible();
     lv_obj_set_hidden(map_hint, image_visible);
-    if(!image_visible) {
-        snprintf(buf, sizeof(buf), "%s\nChoose route in RideCast app", host_map_status());
+    if(!image_visible)
+    {
+        snprintf(buf, sizeof(buf), "%s\nChoose route in RideCast app",
+                 debug ? host_map_status() : "Waiting for map");
         update_label(map_hint, buf);
     }
-    if(debug) snprintf(buf, sizeof(buf), "Frames: %u", host_map_count());
-    else snprintf(buf, sizeof(buf), "%s", host_map_status());
-    update_label(map_status_label, buf);
     int32_t x = 0, y = 0;
     bool marker = host_map_position(latitude_e7, longitude_e7, gps_ok, &x, &y);
-    if(marker) lv_obj_set_pos(vehicle_arrow, x-13, y-13);
+    if(marker)
+        lv_obj_set_pos(vehicle_arrow, x - 13, y - 13);
     lv_obj_set_hidden(vehicle_arrow, !marker);
     host_nav_tick(gps_ok);
-    if(log_selected && debug) log_refresh();
-    if(popup_visible) popup_refresh();
+    ui_tick(gps_ok, now);
+    if(popup_visible)
+        popup_refresh();
 }

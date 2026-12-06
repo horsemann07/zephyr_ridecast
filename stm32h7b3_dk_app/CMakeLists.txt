@@ -22,3 +22,5 @@ target_sources(app PRIVATE
     src/host_map.c
     src/dashboard.c
 )
+
+target_sources_ifdef(CONFIG_RIDECAST_SIMULATION app PRIVATE src/simulation.c)

@@ -18,7 +18,7 @@ extern "C" {
 #endif
 
 /*
- * Create the 480x272 map-first LVGL dashboard.
+ * Create the 480x272 six-tab LVGL dashboard.
  *
  * Call once after the LVGL display and input devices have been initialized.
  */

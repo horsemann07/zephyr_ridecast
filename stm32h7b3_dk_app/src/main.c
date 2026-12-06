@@ -1,4 +1,4 @@
-﻿
+
 /*
  * RideCast STM32H7 application entry point.
  * SPDX-License-Identifier: MIT
@@ -14,6 +14,9 @@
 
 #include "dashboard.h"
 #include "host_uart.h"
+#ifdef CONFIG_RIDECAST_SIMULATION
+#include "simulation.h"
+#endif
 #include <zephyr/logging/log.h>
 
 LOG_MODULE_REGISTER(host_main, LOG_LEVEL_DBG);
@@ -69,12 +72,20 @@ int main(void)
         LOG_INF("LCD enabled");
     }
 
+#ifdef CONFIG_RIDECAST_SIMULATION
+    lvgl_lock();
+    simulation_init();
+    lvgl_unlock();
+    LOG_WRN("SIMULATION build: physical RideCast UART disabled");
+#else
     rc = host_uart_init();
 
     if(rc != 0)
     {
         LOG_ERR("UART unavailable: %d", rc);
     }
+
+#endif
 
     LOG_INF("RideCast H7 application started");
 
@@ -83,7 +94,9 @@ int main(void)
     while(true)
     {
         /* UART processing: every 10 ms */
+#ifndef CONFIG_RIDECAST_SIMULATION
         host_uart_process();
+#endif
 
         uint32_t now = k_uptime_get_32();
 
@@ -92,6 +105,9 @@ int main(void)
         {
             lvgl_lock();
 
+#ifdef CONFIG_RIDECAST_SIMULATION
+            simulation_tick();
+#endif
             dashboard_tick();
 
             lvgl_unlock();

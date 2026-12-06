@@ -166,6 +166,10 @@ static void host_uart_send_command(uint8_t message_id)
 
 void host_uart_map_ack(uint16_t sequence)
 {
+#ifdef CONFIG_RIDECAST_SIMULATION
+    (void)sequence;
+    return; /* Offline simulation has no physical sender. */
+#endif
     uint8_t bytes[RC_FRAME_MIN_LEN];
     uint16_t n=rc_encode_simple(bytes,sizeof(bytes),eRcTypeCmd,RC_FLAG_NONE,
                                eRcMsgMapAck,RC_TRANSPORT_COMMON,sequence);
