@@ -13,7 +13,9 @@ class WifiConnectionManager(context: Context) {
     @Suppress("DEPRECATION")
     fun find(host: String): WifiRoute? {
         val address = InetAddress.getByName(host)
-        return manager.allNetworks.firstNotNullOfOrNull { network ->
+        val local=LocalVehicleWifi.network
+        val candidates=if(local!=null) listOf(local) else manager.allNetworks.toList()
+        return candidates.firstNotNullOfOrNull { network ->
             val caps = manager.getNetworkCapabilities(network) ?: return@firstNotNullOfOrNull null
             if (!caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) return@firstNotNullOfOrNull null
             val props = manager.getLinkProperties(network) ?: return@firstNotNullOfOrNull null

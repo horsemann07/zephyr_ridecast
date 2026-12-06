@@ -248,7 +248,8 @@ static void map_worker(void* a, void* b, void* c)
             printk("[MAP] Transfer failed or H7 unavailable\n");
     }
 }
-K_THREAD_STACK_DEFINE(map_stack, 4096);
+/* Both the stack and thread control block are statically allocated. */
+K_THREAD_STACK_DEFINE(map_stack, CONFIG_RC_ESP_MAP_STACK_SIZE);
 static struct k_thread map_thread;
 void rc_esp_map_start(void)
 {

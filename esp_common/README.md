@@ -13,3 +13,8 @@ Dedicated map worker on TCP 4244 streams 112-byte chunks through the existing UA
 ## Final shared-firmware integration
 
 See [FINAL_INTEGRATION.md](docs/FINAL_INTEGRATION.md) for compatibility target, source fixes, native regression test, and remaining hardware checks. RCM1 and RCM2 are retained. No Android or H7 UI changes are included here.
+
+
+## ESP stack stability
+
+See [STACK_STABILITY.md](docs/STACK_STABILITY.md) for the thread analyzer crash fix, static application stack configuration and optional serial diagnostics.

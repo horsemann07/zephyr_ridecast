@@ -23,7 +23,7 @@
 #include "rc_esp_map.h"
 
 #define HOST_NODE DT_ALIAS(ridecast_uart)
-#define UART_STACK_SIZE 4096
+#define UART_STACK_SIZE CONFIG_RC_ESP_UART_STACK_SIZE
 #define UART_PRIORITY 2
 #define UART_POLL_MS 1
 #define COMMAND_QUEUE_LEN 16
@@ -48,6 +48,7 @@ struct queued_command {
 
 K_MSGQ_DEFINE(rc_esp_status_queue, sizeof(struct queued_status_event),
               RC_ESP_WIFI_EVENT_QUEUE_LEN, 4);
+K_MSGQ_DEFINE(rc_esp_ble_status_queue, sizeof(struct queued_status_event), 4, 4);
 K_MSGQ_DEFINE(rc_esp_command_queue, sizeof(struct queued_command),
               COMMAND_QUEUE_LEN, 4);
 K_MUTEX_DEFINE(uart_tx_lock);
@@ -143,12 +144,13 @@ void rc_esp_uart_queue_status(uint8_t message_id, uint8_t transport,
     if (payload != NULL) {
         snprintf(event.payload, sizeof(event.payload), "%s", payload);
     }
-    if (k_msgq_put(&rc_esp_status_queue, &event, K_NO_WAIT) != 0) {
+    struct k_msgq *queue=(message_id==eRcMsgBleStatus && transport==RC_TRANSPORT_BLE)? &rc_esp_ble_status_queue : &rc_esp_status_queue;
+    if (k_msgq_put(queue, &event, K_NO_WAIT) != 0) {
         struct queued_status_event discarded;
-        if (k_msgq_get(&rc_esp_status_queue, &discarded, K_NO_WAIT) == 0) {
+        if (k_msgq_get(queue, &discarded, K_NO_WAIT) == 0) {
             atomic_inc(&dropped_events);
         }
-        if (k_msgq_put(&rc_esp_status_queue, &event, K_NO_WAIT) != 0) {
+        if (k_msgq_put(queue, &event, K_NO_WAIT) != 0) {
             atomic_inc(&dropped_events);
         }
         printk("[UART] status queue overflow; dropped total=%u\n",
@@ -212,6 +214,10 @@ static void service_command_rx(void)
 static void service_queued_events(void)
 {
     struct queued_status_event event;
+    for (unsigned int i = 0U; i < 4U; ++i) {
+        if(k_msgq_get(&rc_esp_ble_status_queue, &event, K_NO_WAIT) != 0) break;
+        rc_esp_uart_send_frame(eRcTypeStatus,event.message_id,event.transport,event.payload);
+    }
     for (unsigned int i = 0U; i < STATUS_DRAIN_BUDGET; ++i) {
         if (k_msgq_get(&rc_esp_status_queue, &event, K_NO_WAIT) != 0) {
             break;

@@ -21,10 +21,11 @@ import java.util.Locale
     var query by rememberSaveable{mutableStateOf("")};var results by remember{mutableStateOf(emptyList<Destination>())};var searchMessage by remember{mutableStateOf("")};var searching by remember{mutableStateOf(false)}
     val quota by DemoQuota.status.collectAsState()
     LaunchedEffect(context){while(isActive){DemoQuota.refresh(context);delay(1000)}}
-    val ready=state.running&&state.fresh&&state.tcp==Link.CONNECTED
+    val gpsReady=state.fresh && (state.fix?.accuracyM ?: Double.POSITIVE_INFINITY)<=100.0
+    val ready=state.running&&gpsReady&&state.tcp==Link.CONNECTED
     val searchingAllowed=nav.route==null&&!nav.busy&&!nav.mapInFlight&&!quota.blocked
     Text(if(nav.route==null)"Where to?" else "Navigation",style=MaterialTheme.typography.headlineSmall)
-    Text(when{state.tcp!=Link.CONNECTED->"Vehicle not connected";!state.fresh->"Waiting for GPS fix";else->"Vehicle connected"},style=MaterialTheme.typography.bodySmall)
+    Text(when{!state.running->"Start RideCast to stream location";state.wifi!=Link.CONNECTED->"Waiting for RideCast Wi-Fi";state.tcp!=Link.CONNECTED->"Wi-Fi connected · waiting for vehicle TCP";!gpsReady->"Vehicle TCP connected · waiting for fresh, accurate phone GPS";else->"Vehicle connected · GPS ready"},style=MaterialTheme.typography.bodySmall)
     if(!state.running&&state.error!=null)Text(state.error,color=MaterialTheme.colorScheme.error)
     if(!state.running)Button(onClick=startGps,modifier=Modifier.fillMaxWidth()){Text("Connect vehicle")}
     if(searchingAllowed){
@@ -33,7 +34,7 @@ import java.util.Locale
             try{results=RouteProvider.search(context,text);searchMessage=if(results.isEmpty())"No destinations found" else ""}
             catch(e:CancellationException){throw e}catch(e:Exception){searchMessage=e.message?:"Search failed"}finally{searching=false}
         }},modifier=Modifier.fillMaxWidth(),enabled=query.isNotBlank()&&!searching&&!quota.blocked){Text(if(searching)"Searching…" else "Search")}
-        if(results.isNotEmpty()&&!ready)Text("Connect vehicle and wait for GPS to select a destination",style=MaterialTheme.typography.bodySmall)
+        if(results.isNotEmpty()&&!ready)Text(when{!state.running->"Start RideCast before selecting a route.";state.tcp!=Link.CONNECTED->"Search completed. Waiting for vehicle TCP connection.";else->"Search completed. Waiting for a GPS fix (age ≤ 3 seconds, accuracy ≤ 100 m)."},style=MaterialTheme.typography.bodySmall)
         results.forEach{d->OutlinedButton(onClick={results=emptyList();searchMessage="";NavSession.prepare(context,settings.host,d)},modifier=Modifier.fillMaxWidth(),enabled=ready&&!searching&&!nav.busy&&!quota.blocked){Text(d.name)}}
     }
     nav.destination?.let{Text(it.name,style=MaterialTheme.typography.titleMedium)}

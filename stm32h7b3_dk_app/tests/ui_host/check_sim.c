@@ -2,6 +2,8 @@
 #include "../../src/dashboard.c"
 #include "rc_map_protocol.h"
 int64_t fake_now=10000;
+uint16_t host_uart_info_send(uint8_t id,uint16_t token){(void)id;return token?token:1;}
+uint16_t host_uart_info_command(uint8_t id){return host_uart_info_send(id,0);}
 static uint8_t jpg[RC_MAP_MAX_BYTES]; static size_t used,expected; static unsigned frames; static uint32_t crc; static struct rc_map_geo geo;
 void host_map_init(lv_obj_t *p){(void)p;}
 void host_map_tick(void){}

@@ -1,0 +1,12 @@
+/* OPTIONAL: only use after confirming ext_flash_ctrl is the 64 MiB external NOR,
+ * the existing partition is partition@0, and the last 64 KiB is unused.
+ * This shrinks the existing storage partition and reserves a separate partition. */
+&ext_flash_ctrl {
+    partitions {
+        partition@0 { reg = <0x00000000 0x03ff0000>; };
+        ridecast_storage: partition@3ff0000 {
+            label = "ridecast-favorites";
+            reg = <0x03ff0000 0x00010000>;
+        };
+    };
+};

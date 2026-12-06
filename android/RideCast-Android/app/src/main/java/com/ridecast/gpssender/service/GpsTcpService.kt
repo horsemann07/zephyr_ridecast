@@ -31,6 +31,7 @@ class GpsTcpService : Service() {
         Repo.start()
         try { ServiceCompat.startForeground(this,NotificationHelper.ID,NotificationHelper.build(this,Repo.state.value),ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION) }
         catch(e: Exception) { Repo.log("ERR",e.message ?: "Cannot start location service"); Repo.update { it.copy(error="Location service permission or startup failed") }; stopSelf(); return START_NOT_STICKY }
+        com.ridecast.gpssender.infotainment.PhoneHub.start(this)
         session = scope.launch {
             try {
                 val settings = SettingsRepository(applicationContext).settings.first()
@@ -117,6 +118,8 @@ class GpsTcpService : Service() {
         }
     }
     override fun onDestroy() {
+        LocalVehicleWifi.stop(this)
+        com.ridecast.gpssender.infotainment.PhoneHub.stop()
         NavSession.stop()
         scope.cancel(); tcp.shutdown(); gps.stop(); Repo.stop(); Repo.log("SYS","Streaming session stopped")
         ServiceCompat.stopForeground(this,ServiceCompat.STOP_FOREGROUND_REMOVE); super.onDestroy()

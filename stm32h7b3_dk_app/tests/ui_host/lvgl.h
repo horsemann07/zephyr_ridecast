@@ -14,6 +14,14 @@ static lv_obj_t screen;
 static inline lv_obj_t *lv_screen_active(void){return &screen;}
 static inline lv_obj_t *lv_obj_create(lv_obj_t *p){lv_obj_t *o=calloc(1,sizeof(*o));o->parent=p;if(p){o->next=p->child;p->child=o;}return o;}
 static inline void lv_obj_delete(lv_obj_t *o){while(o->child)lv_obj_delete(o->child);if(o->parent){lv_obj_t **pp=&o->parent->child;while(*pp!=o)pp=&(*pp)->next;*pp=o->next;}free(o->text);free(o);}
+typedef struct {struct {unsigned magic,cf,w,h,stride;} header;unsigned data_size;const uint8_t *data;} lv_image_dsc_t;
+#define LV_IMAGE_HEADER_MAGIC 0x19
+#define LV_COLOR_FORMAT_RGB565 1
+#define lv_image_create lv_obj_create
+#define lv_image_set_src(...) ((void)0)
+#define lv_image_set_scale(...) ((void)0)
+#define lv_image_cache_drop(...) ((void)0)
+#define lv_image_header_cache_drop(...) ((void)0)
 #define lv_label_create lv_obj_create
 #define lv_line_create lv_obj_create
 #define lv_arc_create lv_obj_create
@@ -57,7 +65,7 @@ static inline void *lv_event_get_user_data(lv_event_t *e){return e->data;}
 #define lv_obj_add_event_cb(...) ((void)0)
 #define lv_obj_center(...) ((void)0)
 #define lv_obj_invalidate(...) ((void)0)
-#define lv_obj_move_foreground(...) ((void)0)
+static inline void lv_obj_move_foreground(lv_obj_t *o){if(!o||!o->parent)return;lv_obj_t **p=&o->parent->child;while(*p&&*p!=o)p=&(*p)->next;if(*p!=o)return;*p=o->next;o->next=o->parent->child;o->parent->child=o;}
 #define lv_obj_remove_style(...) ((void)0)
 #define lv_obj_remove_style_all(...) ((void)0)
 #define lv_obj_set_clickable(...) ((void)0)

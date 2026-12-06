@@ -8,6 +8,7 @@
 #include "rc_esp_app.h"
 
 #include "rc_esp_uart.h"
+#include "rc_esp_ble.h"
 #include "rc_esp_wifi.h"
 #include "rc_esp_dhcp.h"
 #include "rc_esp_udp.h"
@@ -49,6 +50,7 @@ int rc_esp_app_run(void)
     }
 
     rc_esp_map_start();
+    (void)rc_esp_ble_init();
 
     printk("[BOOT] Main services running\n");
 

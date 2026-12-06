@@ -160,6 +160,20 @@ static void host_uart_send_command(uint8_t message_id)
 }
 
 
+uint16_t host_uart_info_send(uint8_t id, uint16_t token) {
+#ifdef CONFIG_RIDECAST_SIMULATION
+    (void)id; (void)token; return 0;
+#else
+    if(!host_uart_ready) return 0;
+    uint8_t bytes[RC_FRAME_MIN_LEN]; uint16_t seq=token ? token : ++host_tx_seq;
+    if(!seq) seq=++host_tx_seq;
+    uint16_t n=rc_encode_simple(bytes,sizeof(bytes),eRcTypeCmd,RC_FLAG_NONE,id,RC_TRANSPORT_COMMON,seq);
+    for(uint16_t i=0;i<n;i++) uart_poll_out(host_uart,bytes[i]);
+    return seq;
+#endif
+}
+uint16_t host_uart_info_command(uint8_t id) { return host_uart_info_send(id,0); }
+
 /* --------------------------------------------------------- */
 /* Receive and reconstruct protocol frames                   */
 /* --------------------------------------------------------- */

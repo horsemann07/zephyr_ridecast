@@ -14,31 +14,32 @@
 #include "rc_protocol.h"
 
 #ifdef __cplusplus
-extern "C" {
+extern "C"
+{
 #endif
 
-/*
- * Create the 480x272 six-tab LVGL dashboard.
- *
- * Call once after the LVGL display and input devices have been initialized.
- */
-void dashboard_init(void);
+    /*
+     * Create the 480x272 six-tab LVGL dashboard.
+     *
+     * Call once after the LVGL display and input devices have been initialized.
+     */
+    void dashboard_init(void);
 
-/*
- * Pass each fully decoded RideCast protocol frame to the dashboard.
- *
- * This function updates dashboard data/state. Call it from the normal
- * application context, not from a UART ISR.
- */
-void dashboard_receive(const rc_frame_t *frame);
+    /*
+     * Pass each fully decoded RideCast protocol frame to the dashboard.
+     *
+     * This function updates dashboard data/state. Call it from the normal
+     * application context, not from a UART ISR.
+     */
+    void dashboard_receive(const rc_frame_t* frame);
 
-/*
- * Refresh dashboard widgets and stale-link/GPS state.
- *
- * Call periodically from the same thread/context that owns LVGL, typically
- * every 100 ms. Do not call concurrently with other LVGL operations.
- */
-void dashboard_tick(void);
+    /*
+     * Refresh dashboard widgets and stale-link/GPS state.
+     *
+     * Call periodically from the same thread/context that owns LVGL, typically
+     * every 100 ms. Do not call concurrently with other LVGL operations.
+     */
+    void dashboard_tick(void);
 
 #ifdef __cplusplus
 }

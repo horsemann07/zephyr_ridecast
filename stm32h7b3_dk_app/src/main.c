@@ -95,7 +95,9 @@ int main(void)
     {
         /* UART processing: every 10 ms */
 #ifndef CONFIG_RIDECAST_SIMULATION
+        lvgl_lock();
         host_uart_process();
+        lvgl_unlock();
 #endif
 
         uint32_t now = k_uptime_get_32();

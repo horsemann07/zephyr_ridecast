@@ -64,4 +64,19 @@ config RC_ESP_UDP_BROADCAST
     string "Windows map UDP broadcast address"
     default "192.168.4.255"
 
+config RC_ESP_UART_STACK_SIZE
+    int "Static UART worker stack size (bytes)"
+    range 2048 16384
+    default 4096
+
+config RC_ESP_MAP_STACK_SIZE
+    int "Static map worker stack size (bytes)"
+    range 2048 16384
+    default 4096
+
+config RC_ESP_BLE_WORKER_STACK_SIZE
+    int "Static BLE application worker stack size (bytes)"
+    range 2048 16384
+    default 3072
+
 endmenu

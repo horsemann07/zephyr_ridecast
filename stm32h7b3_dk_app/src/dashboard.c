@@ -99,6 +99,7 @@ static bool phone_associated;
 static bool dhcp_assigned;
 static bool tcp_connected;
 static bool popup_visible;
+static bool overlay_order_dirty=true;
 
 static uint32_t speed_cm_s, heading_cdeg, accuracy_cm, source_age_ms;
 static int32_t latitude_e7, longitude_e7, drawn_heading;
@@ -504,6 +505,13 @@ void dashboard_receive(const rc_frame_t* frame)
     ++rx_count;
     uart_ind.state = LINK_UP;
 
+    if(frame->type==eRcTypeData && frame->transport==RC_TRANSPORT_BLE && frame->messageId==RC_INFO_EVENT) { info_receive(frame); return; }
+
+    if(frame->type==eRcTypeStatus && frame->transport==RC_TRANSPORT_BLE && frame->messageId==eRcMsgBleStatus) {
+        if(strncmp(message,"pair:",5)==0) { pairing_receive(message+5); ble_ind.state=LINK_WAIT; return; }
+        if(strcmp(message,"pairing")!=0) pairing_receive(NULL);
+    }
+
     if(frame->type == eRcTypeStatus && frame->messageId != eRcMsgPong)
     {
         log_event(frame, message);
@@ -636,6 +644,7 @@ void dashboard_receive(const rc_frame_t* frame)
 
                 case eRcMsgWifiStatus:
                 case eRcMsgBleStatus:
+                    if(item==&ble_ind && (strstr(message,"disconnected")||strstr(message,"disabled")||strstr(message,"down"))) { if(info_online) info_last=k_uptime_get()-8000; }
                     if(strstr(message, "disabled"))
                     {
                         item->state = LINK_DISABLED;

@@ -24,3 +24,5 @@ target_sources(app PRIVATE
 )
 
 target_sources_ifdef(CONFIG_RIDECAST_SIMULATION app PRIVATE src/simulation.c)
+
+target_sources_ifdef(CONFIG_RIDECAST_FAVORITES_NVS app PRIVATE src/favorites_storage.c)

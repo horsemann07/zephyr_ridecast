@@ -28,11 +28,13 @@ import com.ridecast.gpssender.navigation.v13.NavigationV13Screen
     // Save stable tab names instead of positional IDs, so Map can be reordered.
     val stopAll: ()->Unit = {NavSession.stop();stop()}
     LaunchedEffect(state.running){if(!state.running) NavSession.stopIfRunning()}
-    var tab by rememberSaveable { mutableStateOf("Map") }
+    var tab by rememberSaveable { mutableStateOf("Home") }
     var debug by rememberSaveable { mutableStateOf(false) }
+    val callRequest by com.ridecast.gpssender.infotainment.PhoneHub.dialRequest.collectAsState()
+    LaunchedEffect(callRequest){if(callRequest!=null)tab="Calls"}
     LaunchedEffect(debug,tab) { if(!debug && tab=="Usage") tab="Map" }
-    val names = if(debug) listOf("Connect", "Map", "Usage", "Settings") else listOf("Connect", "Map", "Settings")
-    val icons = if(debug) listOf(Icons.Outlined.Wifi, Icons.Outlined.Map, Icons.Outlined.ShowChart, Icons.Outlined.Settings) else listOf(Icons.Outlined.Wifi, Icons.Outlined.Map, Icons.Outlined.Settings)
+    val names = listOf("Home", "Map", "Calls", "Music", "Alerts", "Settings")
+    val icons = listOf(Icons.Outlined.Home, Icons.Outlined.Map, Icons.Outlined.Call, Icons.Outlined.MusicNote, Icons.Outlined.Notifications, Icons.Outlined.Settings)
     Scaffold(
         containerColor=Cream,
         topBar={
@@ -44,7 +46,7 @@ import com.ridecast.gpssender.navigation.v13.NavigationV13Screen
                         Text("Navyantra Tech", color=Yellow, style=MaterialTheme.typography.labelSmall)
                     }
                 } },
-                actions={ TextButton(onClick={debug=!debug; if(!debug && tab=="Usage") { tab="Map" }}) { Text(if(debug) "Debug mode" else "User mode",color=androidx.compose.ui.graphics.Color.White) } },
+                actions={},
                 colors=TopAppBarDefaults.topAppBarColors(containerColor=Navy, titleContentColor=androidx.compose.ui.graphics.Color.White)
             )
         },
@@ -54,7 +56,7 @@ import com.ridecast.gpssender.navigation.v13.NavigationV13Screen
                     NavigationBarItem(
                         selected=tab==name, onClick={tab=name},
                         icon={ Icon(icons[i], contentDescription=name, modifier=Modifier.size(if(name=="Map") 26.dp else 24.dp)) },
-                        label={ Text(name, fontWeight=if(name=="Map") FontWeight.Bold else FontWeight.Normal) },
+                        label={ Text(if(name=="Settings") "Setup" else name, maxLines=1, style=MaterialTheme.typography.labelSmall) },
                         colors=NavigationBarItemDefaults.colors(
                             selectedIconColor=Navy, selectedTextColor=Yellow,
                             indicatorColor=Yellow, unselectedIconColor=NavMuted,
@@ -67,7 +69,8 @@ import com.ridecast.gpssender.navigation.v13.NavigationV13Screen
         key(tab) {
             Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal=16.dp,vertical=10.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
                 when(tab) {
-                    "Home" -> HomeScreen(state,settings,start,stopAll,{tab="Connect"})
+                    "Home" -> HomeScreen(state,settings,start,stopAll,{tab="Settings"})
+                    "Calls", "Music", "Alerts" -> com.ridecast.gpssender.infotainment.PhoneScreen(tab,state.running)
                     "Connect" -> if(debug) {
                         ConnectionScreen(state,settings,wifi,start,stopAll)
                         HorizontalDivider()
@@ -80,7 +83,7 @@ import com.ridecast.gpssender.navigation.v13.NavigationV13Screen
                     }
                     "Map" -> NavigationV13Screen(state,settings,start,debug)
                     "Usage" -> com.ridecast.gpssender.navigation.v13.DemoUsageScreen()
-                    "Settings" -> SettingsScreen(settings,state.running,save,share,debug)
+                    "Settings" -> { com.ridecast.gpssender.infotainment.PhoneScreen(tab,state.running); TextButton({debug=!debug}){Text(if(debug) "Debug mode" else "User mode")}; SettingsScreen(settings,state.running,save,share,debug); GpsDiagnostics(state,settings); Text("RideCast v2.0.0",style=MaterialTheme.typography.labelMedium); if(debug){ ConnectionScreen(state,settings,wifi,start,stopAll); ActivityScreen(state,clear,share); com.ridecast.gpssender.navigation.v13.DemoUsageScreen() } }
                     else -> HomeScreen(state,settings,start,stopAll,{tab="Connect"})
                 }
                 Spacer(Modifier.height(12.dp))
