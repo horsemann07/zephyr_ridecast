@@ -42,6 +42,9 @@ object InternetNetwork {
             Log.d(TAG, "HTTPS via $transport: ${url.host}")
             return Lease(default.openConnection(url) as HttpURLConnection) {}
         }
+        @Suppress("DEPRECATION")
+        val alternate=cm.allNetworks.firstOrNull { usable(cm.getNetworkCapabilities(it)) && cm.getNetworkCapabilities(it)?.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)==true }
+        if (alternate != null) return Lease(alternate.openConnection(url) as HttpURLConnection) {}
         val ready = AtomicReference<Network?>(null)
         val unavailable = java.util.concurrent.atomic.AtomicBoolean(false)
         val callback = object : ConnectivityManager.NetworkCallback() {

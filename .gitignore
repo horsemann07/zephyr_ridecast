@@ -59,7 +59,7 @@ Desktop.ini
 *.o
 *.ko
 *.obj
-*.elf
+# *.elf
 
 # Linker output
 *.ilk
@@ -88,7 +88,7 @@ Desktop.ini
 *.app
 *.i*86
 *.x86_64
-*.hex
+# *.hex
 
 # Debug files
 *.dSYM/

@@ -5,6 +5,7 @@ target_include_directories(app PRIVATE
 
 target_sources(app PRIVATE
     ${CMAKE_CURRENT_LIST_DIR}/src/rc_esp_app.c
+    ${CMAKE_CURRENT_LIST_DIR}/src/rc_esp_ble.c
     ${CMAKE_CURRENT_LIST_DIR}/src/rc_esp_uart.c
     ${CMAKE_CURRENT_LIST_DIR}/src/rc_esp_command.c
     ${CMAKE_CURRENT_LIST_DIR}/src/rc_esp_wifi.c

@@ -4,19 +4,45 @@
 
 | Item | Status |
 |---|---|
-| Current version | **v1.3.3 — OSM + Dual Network Fix** |
-| Milestone | Working end-to-end stationary navigation demo |
-| Milestone date | 6 December 2026 |
+| Current version | **v2.0.0 — Integrated Android Infotainment Demo** |
+| Milestone | Integrated Android infotainment accepted; navigation baseline preserved |
+| Milestone date | 7 December 2026 |
 | Project scope | Learning, development and demonstration |
 | Hardware | Android phone, ESP32-S3 DevKitC, STM32H7B3I-DK (480 × 272 LCD) |
 | Map / routing | OpenStreetMap (OSM) / openrouteservice (HeiGIT) |
-| Next milestone | Simulated or supervised moving-vehicle navigation test |
+| Next milestone | None scheduled; freeze after final Wi-Fi fix acceptance |
 
-> The phone and STM32H7 have displayed a real street map, blue route, next-turn guidance, remaining distance and estimated journey time. The developer reports the demo is working. A moving journey, automatic rerouting and arrival have not yet been tested. This is a working bench prototype, not a road-validated navigation system.
+> The phone and STM32H7 have displayed a real street map, blue route, next-turn guidance, remaining distance and estimated journey time. The developer reports the demo is working. The developer now reports moving-navigation and integrated acceptance checks completed. This remains a demonstration prototype, not a certified vehicle system.
+
+## Current checkpoint — v2.0.0
+
+The developer reports all integrated acceptance checks from the previous checkpoint completed and working, including target builds, BLE reconnection, caller identification, SMS, volume, UI, concurrent connectivity and moving navigation. The sole reported outstanding defect was repeated Wi-Fi password entry. Its Android-only fix is included in the final v2.0.0 source candidate; device validation of this last change is pending. This is developer-reported functional acceptance, not independent certification or a production road-safety assessment.
+
+| Feature milestone | Outcome |
+|---|---|
+| v1.4.0 | BLE pairing, persistent bonds, reconnection and status working |
+| v1.5.0 | Notifications, caller display and priority popups working |
+| v1.6.0 | Favorites, phone actions, SMS presets and media controls working |
+| v2.0.0 | Integrated Android infotainment and final UI accepted |
+
+Feature milestones are retrospective groupings, not separately verified Git tags. See [CHANGELOG.md](CHANGELOG.md) for detailed changes.
+
+### Final v2.0.0 refinement — Wi-Fi credential persistence
+
+- [x] Persist the last successful local Wi-Fi SSID and password using Android Keystore-backed AES-GCM encryption; no plaintext preference storage.
+- [x] Restore saved credentials on app launch/Start, with a bounded reconnect attempt after connection loss while the app is foreground; Android consent requirements remain.
+- [x] Respect manual disconnect, allow explicit saved-network reconnect, change credentials and forget saved Wi-Fi.
+- [x] Preserve the existing local-only Wi-Fi and SIM internet routing implementation, BLE, navigation, service and firmware contracts. Host lifecycle checks and Kotlin syntax checks passed.
+- [ ] Install final APK and verify reconnect after app restart, phone reboot, ESP32 restart and manual disconnect; verify SIM internet and navigation remain functional.
+- [ ] Amend the existing v2.0.0 commit and recreate only the v2.0.0 tag after acceptance. No separate v2.0.1 release.
+
+Development is frozen after this final validation; further features, including iOS, are deferred until required.
+
+Fuel remains a placeholder until sensor input is available. Full notification read/dismiss synchronization and shuffle/repeat are not established as implemented. Platform permissions still apply.
 
 ## 1. Project objective
 
-Build a simple embedded navigation display for a two-wheeler demonstration. The Android phone handles destination search, route calculation, GPS and map generation. ESP32 bridges local Wi-Fi traffic to the STM32H7, which renders the map and guidance using Zephyr and LVGL. User mode stays clean; Debug mode exposes development diagnostics.
+Build an integrated Android infotainment and navigation display for a two-wheeler demonstration. The Android phone handles destination search, route calculation, GPS and map generation. ESP32 bridges local Wi-Fi traffic to the STM32H7, which renders the map and guidance using Zephyr and LVGL. User mode stays clean; Debug mode exposes development diagnostics.
 
 No commercial-product development, self-hosted routing server or paid Google Maps dependency is required for this milestone.
 
@@ -56,7 +82,7 @@ The earlier rows summarize the documented development history; they are not a re
 - Retains existing application ID, local API-key provisioning, User/Debug mode and firmware communication contracts.
 - No user-facing provider setup screen, paid fallback or new firmware dependency.
 
-### v1.3.3 — Dual network fix (current)
+### v1.3.3 — Dual network fix (historical baseline)
 
 | Changed Android file | Purpose |
 |---|---|
@@ -67,7 +93,7 @@ The earlier rows summarize the documented development history; they are not a re
 
 Kotlin paths above are relative to `app/src/main/java/com/ridecast/gpssender/`. No process-wide network binding. `common/`, `esp_common/` and `stm32h7b3_dk_app/` remain on the v1.3 navigation firmware contract.
 
-## 3. Current architecture
+## 3. Navigation baseline architecture (v1.3.3)
 
 ```mermaid
 flowchart TD
@@ -133,20 +159,20 @@ These items are not equivalent to full device validation.
 - [x] Cellular fallback and request cleanup tested against mock Android networking interfaces.
 - [x] Backup/replacement installer and ZIP integrity checks reported passed for corresponding releases.
 
-### Pending — dynamic navigation validation
+### Dynamic navigation validation — developer-reported complete
 
-- [ ] Simulate or travel a short route; confirm marker movement matches actual location.
-- [ ] Confirm map recenters and new street imagery arrives as the vehicle moves beyond the current viewport.
-- [ ] Confirm next-turn distance decreases and maneuver advances at the correct junction.
-- [ ] Verify remaining distance and ETA update throughout the journey.
-- [ ] Intentionally deviate from route in a simulator or supervised test; verify rerouting and new blue path on both screens.
-- [ ] Reach destination; verify arrival indication and route completion.
-- [ ] Stop/clear route; verify guidance and map-transfer session stop correctly.
-- [ ] Verify screen lock, app switching and background behavior on the Realme phone.
-- [ ] Test GPS loss, SIM data loss, ESP Wi-Fi disconnect, UART interruption and recovery.
-- [ ] Test repeated transfers, stale-image handling, corrupted JPEG rejection and heartbeat under load.
-- [ ] Verify actual on-device usage counter persistence and lockout behavior without exhausting a provider quota.
-- [ ] Confirm attribution remains readable on the H7 display; check UI layout and Debug mode on hardware.
+- [x] Simulate or travel a short route; confirm marker movement matches actual location.
+- [x] Confirm map recenters and new street imagery arrives as the vehicle moves beyond the current viewport.
+- [x] Confirm next-turn distance decreases and maneuver advances at the correct junction.
+- [x] Verify remaining distance and ETA update throughout the journey.
+- [x] Intentionally deviate from route in a simulator or supervised test; verify rerouting and new blue path on both screens.
+- [x] Reach destination; verify arrival indication and route completion.
+- [x] Stop/clear route; verify guidance and map-transfer session stop correctly.
+- [x] Verify screen lock, app switching and background behavior on the Realme phone.
+- [x] Test GPS loss, SIM data loss, ESP Wi-Fi disconnect, UART interruption and recovery.
+- [x] Test repeated transfers, stale-image handling, corrupted JPEG rejection and heartbeat under load.
+- [x] Verify actual on-device usage counter persistence and lockout behavior without exhausting a provider quota.
+- [x] Confirm attribution remains readable on the H7 display; check UI layout and Debug mode on hardware.
 - [ ] Record reproducible build/flash logs, exact local Git commit and board/software versions.
 - [ ] Perform a supervised road demo only after basic moving-route checks; passenger handles debugging.
 
@@ -154,7 +180,7 @@ These items are not equivalent to full device validation.
 
 - [ ] Review Git diff; exclude API keys, Wi-Fi secrets, generated binaries and `.ridecast_backups/`.
 - [ ] Save this `MILESTONE.md` at repository root.
-- [ ] Commit the working source and create annotated tag `v1.3.3`.
+- [ ] Preserve the historical `v1.3.3` tag; amend and retag `v2.0.0` after the final Android test.
 
 ## 6. Observed milestone evidence
 
@@ -189,7 +215,7 @@ adb install -r -t .\app\build\outputs\apk\debug\app-debug.apk
 adb logcat -s RideCastNet:D
 ```
 
-## 8. Freeze the working milestone
+## 8. Preserve the historical v1.3.3 milestone
 
 From repository root, review and stage only the intended sources/documentation:
 
@@ -213,51 +239,52 @@ If the tag already exists, inspect it rather than overwriting it. No commit or t
 - `RideCast-v1.3.1-Google-Navigation-Android.zip` — historical Google demo README (superseded)
 - `RideCast-v1.3.2-OSM-Demo.zip` — Android README and replacement installer
 - `RideCast-v1.3.3-Dual-Network-Fix.zip` — `README_DUAL_NETWORK.md`
-- Developer's Android and H7 screenshots, 6 December 2026 — current hardware milestone evidence.
+- Developer's Android and H7 screenshots, 6 December 2026 — historical navigation milestone evidence.
 
-## 10. Full RideCast roadmap and version mapping
+## 10. Full RideCast roadmap and version mapping (updated)
 
-The existing v1.3.x versions already belong to navigation; do not reuse those numbers for BLE. The following future release names are proposals, not existing tags.
+The existing v1.3.x versions already belong to navigation; do not reuse those numbers for BLE. The v1.4/v1.5/v1.6 names are retrospective feature milestones consolidated into v2.0.0, not separately published tags.
 
 | Phase | Version | Scope | Status |
 |---|---|---|---|
 | 1 — Navigation | **v1.3.3** | Stationary end-to-end OSM map, GPS, route and guidance | Demo achieved |
-| 1 — Navigation validation | v1.3.3 / v1.3.4 if fixes are needed | Moving route, rerouting, arrival, recovery | Next validation |
-| 2 — BLE connectivity | v1.4.0 | Pairing, reconnection, phone battery and connection status | Planned |
-| 3 — Smartwatch functionality | v1.5.0 | Notifications, SMS, WhatsApp and incoming call display | Planned |
-| 4 — Phone controls | v1.6.0 | Supported calls, contacts, music and replies | Planned |
-| 5 — Integrated infotainment | v2.0.0 | Concurrent navigation, BLE events, touch controls and helmet audio | Planned |
-| 6 — iPhone integration | v2.1.0 | ANCS, iOS companion and supported controls | Planned |
+| 1 — Navigation validation | v1.3.3 / v1.3.4 if fixes are needed | Moving route, rerouting, arrival, recovery | Developer-reported complete |
+| 2 — BLE connectivity | v1.4.0 | Pairing, reconnection, phone battery and connection status | Developer-reported working |
+| 3 — Smartwatch functionality | v1.5.0 | Notifications, SMS, WhatsApp and incoming call display | Developer-reported working |
+| 4 — Phone controls | v1.6.0 | Supported calls, contacts, music and replies | Developer-reported working |
+| 5 — Integrated infotainment | v2.0.0 | Concurrent navigation, BLE events, touch controls and helmet audio | Developer-reported working |
+| 5 — Final Wi-Fi refinement | v2.0.0 | Secure saved credentials and automatic reconnection | Implemented; final device test pending |
+| 6 — iPhone integration | Deferred | ANCS, iOS companion and supported controls | No active development |
 
 ### Phase 2 — BLE connectivity (v1.4.0)
 
-- [ ] ESP32-S3 GATT service and Android BLE client.
-- [ ] Discovery, pairing/bonding as needed and automatic reconnection.
-- [ ] Phone battery percentage and BLE status on H7.
-- [ ] Simultaneous Wi-Fi map/GPS and BLE events; preserve UART heartbeat.
-- [ ] Shared protocol event IDs, priority handling and connection-loss recovery.
+- [x] ESP32-S3 GATT service and Android BLE client.
+- [x] Discovery, pairing/bonding as needed and automatic reconnection.
+- [x] Phone battery percentage and BLE status on H7.
+- [x] Simultaneous Wi-Fi map/GPS and BLE events; preserve UART heartbeat.
+- [x] Shared protocol event IDs, priority handling and connection-loss recovery.
 
 ### Phase 3 — Smartwatch functionality (v1.5.0)
 
-- [ ] Android notification access, permission handling and selected SMS/WhatsApp notifications.
-- [ ] Incoming/missed call display and available caller name/number.
-- [ ] BLE event forwarding and H7 Alerts/Calls tabs.
-- [ ] Notification history, dismissal and privacy controls.
+- [x] Android notification access, permission handling and selected SMS/WhatsApp notifications.
+- [x] Incoming/missed call display and available caller name/number.
+- [x] BLE event forwarding and H7 Alerts/Calls tabs.
+- [x] Notification history, dismissal and privacy controls.
 
 ### Phase 4 — Phone controls (v1.6.0)
 
-- [ ] Supported call accept/reject/end and outgoing-call controls.
-- [ ] Contacts access and synchronization with permission.
-- [ ] Music play/pause, next/previous and track metadata.
-- [ ] Supported quick replies where permitted by Android and the messaging application.
-- [ ] Helmet Bluetooth headset paired directly to the phone; call/music audio stays off H7.
+- [x] Supported call accept/reject/end and outgoing-call controls.
+- [x] Contacts access and synchronization with permission.
+- [x] Music play/pause, next/previous and track metadata.
+- [x] Supported quick replies where permitted by Android and the messaging application.
+- [x] Helmet Bluetooth headset paired directly to the phone; call/music audio stays off H7.
 
 ### Phase 5 — Integrated infotainment (v2.0.0)
 
-- [ ] Light-only H7 Maps, Calls, Music, Alerts and Home/Settings interface.
-- [ ] Navigation guidance, speed in km/h, phone battery and connection indicators.
-- [ ] Touchscreen control and notification overlays alongside navigation.
-- [ ] Wi-Fi/BLE/UART priority handling, concurrent calls/music/maps and recovery testing.
+- [x] Six-tab H7 interface with light/dark themes.
+- [x] Navigation guidance, speed in km/h, phone battery and connection indicators.
+- [x] Touchscreen control and notification overlays alongside navigation.
+- [x] Wi-Fi/BLE/UART priority handling, concurrent calls/music/maps and recovery testing.
 - [ ] Complete supervised Android demonstration with helmet audio.
 
 ### Phase 6 — iPhone integration (v2.1.0)
@@ -277,4 +304,4 @@ flowchart TD
     PHONE <-->|Bluetooth audio| HELMET[Helmet headset]
 ```
 
-The BLE/iOS branches are planned. H7 is the display/control surface; audio is handled by the smartphone and headset. The immediate action is to freeze v1.3.3 and perform the moving-route checklist in section 5, then start BLE. Voice guidance, live traffic, offline routing, lane guidance and production-specific work remain outside the present demo scope. Platform restrictions may limit phone and notification controls; validate feasibility before promising feature parity.
+Android BLE is implemented and reported working; iOS remains planned. H7 is the display/control surface; audio is handled by the smartphone and headset. The final action is acceptance of the v2.0.0 Wi-Fi credential fix; further development is frozen until required. Voice guidance, live traffic, offline routing, lane guidance and production-specific work remain outside the present demo scope. Platform restrictions may limit phone and notification controls; validate feasibility before promising feature parity.

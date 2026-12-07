@@ -1,3 +1,5 @@
+> **v2.0.0-dev integration candidate:** see [integration guide, build/test instructions and limitations](docs/06_V2_COMPANION_INTEGRATION.md). The v1.3.x navigation baseline is retained. Target builds and real hardware verification are pending.
+
 # RideCast — Embedded Platform & Android Companion
 
 RideCast is a connected mobility platform with a Zephyr RTOS-based ESP32 networking processor, an STM32H7 display/host processor, an Android companion application and optional Windows diagnostics/live-map tools.

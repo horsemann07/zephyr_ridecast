@@ -5,6 +5,8 @@
 #include <stdio.h>
 
 #include "rc_protocol.h"
+#include "rc_infotainment.h"
+#include "rc_esp_ble.h"
 #include "rc_esp_config.h"
 #include "rc_esp_uart.h"
 #include "rc_esp_wifi.h"
@@ -18,6 +20,7 @@ void rc_esp_command_handle(const rc_frame_t *frame)
         return;
     }
 
+    if (rc_info_command(frame->messageId)) { rc_esp_ble_command(frame->messageId,frame->sequence); return; }
     switch (frame->messageId) {
     case eRcMsgPing:
         /* H7 heartbeat is diagnostic only; it never gates Android GPS. */
@@ -54,9 +57,7 @@ void rc_esp_command_handle(const rc_frame_t *frame)
         rc_esp_wifi_report_status();
         rc_esp_dhcp_report_status();
         rc_esp_tcp_report_status();
-        rc_esp_uart_send_frame(eRcTypeStatus, eRcMsgBleStatus,
-                               RC_TRANSPORT_BLE,
-                               "disabled for demo");
+        rc_esp_ble_report();
         break;
 
     case eRcMsgWifiStatus:

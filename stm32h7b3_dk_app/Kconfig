@@ -6,4 +6,9 @@ config RIDECAST_SIMULATION
     help
       Inject offline demo data into the dashboard. Disables physical RideCast UART.
 
+config RIDECAST_FAVORITES_NVS
+    bool "Persist favorites in a dedicated, reviewed external flash partition"
+    depends on FLASH && FLASH_MAP && NVS && !RIDECAST_SIMULATION
+    default n
+
 source "Kconfig.zephyr"
